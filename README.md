@@ -47,7 +47,7 @@ For a private live run, pass service keys and `LLM_MODEL` as process environment
 
 ## What's real and what's replayed
 
-Real in replay: the orchestration, gates, locks, every CODE check, the repair choice, cost from the provider's published rates (the estimate matches the recorded run: $5.21), colour measurement, the colour-match repair (the LUT is applied by ffmpeg), assembly, end card and exports. Replayed: the model's text and the provider's images and clips, served from the recorded run. Live dialogue and instrumental music requests are tested against mocked HTTP and the returned audio is mixed with ffmpeg. Live provider authentication, production pricing and generation remain unverified in this build. The first planned live check is one 4 s 480p shot after a free estimate and explicit approval.
+The replay runs the actual orchestration, approvals, locks, measurable checks, colour-match repair, cut selection, audio mix and exports. It uses recorded model text, stills and clips. The wordless Stargazing fixture includes ambience and a music bed recorded with ElevenLabs. Live dialogue, audio planning and model judging were verified with mocked provider responses. A new live film and the Higgsfield payoff retry are pending.
 
 ## Built with
 

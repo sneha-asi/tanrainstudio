@@ -243,81 +243,183 @@ async def generate(step: Step, ctx: Context) -> str | None:
 # --- steps 29-30 -------------------------------------------------------------
 @step_executor(29)
 async def final_sound(step: Step, ctx: Context) -> str | None:
+    """Ambience, effects and music bed from the cue sheet (sound-designer/references/elevenlabs-sound.md)."""
+    from backend import sound
+    p = sound.plan(code_checks.cue_sheet(ctx), ctx.options.get("music_mood"))
+    ctx.store.write_json("audio/plan.json", p)
+    dest = ctx.store.path("audio/final")
     if ctx.replay:
         await ctx.fake.wait()
-        return "no music was recorded in the test run: the replay film is silent (ElevenLabs Music in live mode)"
-    from backend import live_audio
-    return await live_audio.final_mix(ctx)
+        if not ctx.fake.has("audio/plan.json"):
+            return "the recorded run has no sound: the film is silent"
+        dest.mkdir(parents=True, exist_ok=True)
+        for item in p["sfx"] + p["music"]:
+            if ctx.fake.has(f"audio/{item['file']}"):
+                shutil.copyfile(ctx.fake.path(f"audio/{item['file']}"), dest / item["file"])
+        for line in ctx.fake.path("audio/asset-log.jsonl").read_text().splitlines():
+            ctx.store.append_jsonl("asset-log.jsonl", __import__("json").loads(line))
+    else:
+        session = ctx.store.read_json("audio/temp/plan.json", {})
+        p = session.get("plan", {"sfx": [], "music": []})
+        ctx.store.write_json("audio/plan.json", p)
+        if session:
+            dest.mkdir(parents=True, exist_ok=True)
+            for item in p["sfx"] + p["music"]:
+                shutil.copyfile(ctx.store.path(f"{session['directory']}/{item['file']}"), dest / item["file"])
+    voices = [r for r in code_checks.cue_sheet(ctx) if r.get("type") in {"dialogue", "voiceover"} and r.get("line")]
+    return f"{len(p['sfx'])} ambiences, {len(p['music'])} music sections" + ("" if voices else "; wordless script, so no voices")
+
+
+def locations(ctx: Context) -> dict[str, set[str]]:
+    """Each beat's location, from the shot plan's references that name a location plate."""
+    plates = [x.stem.lower() for x in ctx.store.path("plates/locations").glob("*")] if ctx.store.exists("plates/locations") else []
+    out = {}
+    for p in ctx.store.read_json("shotlist/prompts.json", []):
+        out[p["beat"]] = {r.lower() for r in p.get("refs", []) if any(pl.startswith(r.lower()) or r.lower().startswith(pl) for pl in plates)}
+    return out
+
+
+JUMP = 0.6            # F17 threshold (tune): boundary frames this similar in one location = jump cut
+DISSOLVE_PLACE = 0.75
+DISSOLVE_JUMP = 0.4
+FADE_TO_CARD = 0.75
 
 
 @step_executor(30)
 async def finish(step: Step, ctx: Context) -> str | None:
+    from backend import live_audio, sound
     o = ctx.options
     shots = ctx.state["steps"]["27"].get("shots", {})
     sl = slots(ctx)
+    loc = locations(ctx)
     work = ctx.store.path("final/work")
     work.mkdir(parents=True, exist_ok=True)
-    exports = []
+    exports, cut_log = [], []
     cta = o.get("call_to_action") or ""
     disc = (o.get("disclaimer") or {}).get("text", "")
-    brand = (ctx.store.read_text("brief.md").split("\n")[0].lstrip("# ").strip() if ctx.store.exists("brief.md") else "")
+    total = (max(b for _, b in sl.values()) if sl else 0) + end_card_reserve(ctx)
+    plan = ctx.store.read_json("audio/plan.json")
     for ratio in o.get("aspect_ratios", ["16:9"]):
-        parts, end_card_dur = [], 0.0
-        clip_audio = []
-        picture_time = 0.0
-        use_clip_audio = not ctx.replay and o.get("audio_source") == "seedance"
+        rt = ratio.replace(":", "x")
+        parts, beats, missing = [], [], []
+        seedance_tracks = {}
+        seedance = not ctx.replay and o.get("audio_source") == "seedance"
         for beat, (a, b) in sl.items():
             sh = shots.get(beat, {})
             if sh.get("status") != "locked":
-                if ctx.replay:
-                    end_card_dur += b - a       # keep the replay's recorded ending
-                else:
-                    # Keep approved audio and the remaining picture on the same timeline.
-                    filler = media.card([], b - a, ratio, work / f"{beat}_gap.mp4")
-                    parts.append(filler)
-                    picture_time += media.probe(filler)["duration"]
+                missing.append(beat)
                 continue
             clip = ctx.store.path(sh["clip"])
-            start = sh.get("trim_start", 0.0)
-            segment = media.segment(clip, start, b - a, ratio, work / f"{beat}_{ratio.replace(':', 'x')}.mp4")
-            parts.append(segment)
-            if use_clip_audio:
-                if media.probe(clip)["audio"]:
-                    track = segment.with_suffix(".wav")
-                    media.ff("-ss", str(start), "-i", str(clip), "-t", str(b - a), "-vn", str(track))
-                    clip_audio.append((track, picture_time, 1.0))
-                picture_time += media.probe(segment)["duration"]
-        if o.get("end_card", True) or end_card_dur:
-            dur = max(end_card_dur, 2.5)
+            slot = b - a
+            spare = max(0.0, media.probe(clip)["duration"] - slot)
+            trim = min(sh.get("trim_start", 0.0), spare)          # a trim never shortens the slot (rule 1)
+            parts.append((media.segment(clip, trim, slot, ratio, work / f"{beat}_{rt}.mp4"), slot))
+            beats.append(beat)
+            if seedance and media.probe(clip)["audio"]:
+                track = work / f"{beat}_{rt}.wav"
+                media.ff("-ss", str(trim), "-i", str(clip), "-t", str(slot), "-vn", str(track))
+                seedance_tracks[beat] = track
+        cuts = []
+        for i in range(1, len(beats)):
+            a_, b_ = beats[i - 1], beats[i]
+            if loc.get(a_) and loc.get(b_) and loc[a_] != loc[b_]:
+                cuts.append(("dissolve", DISSOLVE_PLACE, "new location"))
+                continue
+            fa = media.frame(parts[i - 1][0], parts[i - 1][1] - 0.2, work / f"out_{a_}.jpg")
+            fb = media.frame(parts[i][0], 0.0, work / f"in_{b_}.jpg")
+            sim = media.boundary_similarity(fa, fb)
+            cuts.append(("dissolve", DISSOLVE_JUMP, f"jump-cut risk (similarity {sim})") if sim >= JUMP
+                        else ("hard", 0.0, f"clear change of framing (similarity {sim})"))
+        if o.get("end_card", True) or missing:
+            absorbed = sum(c[1] for c in cuts) + FADE_TO_CARD
+            used = sum(p[1] for p in parts)
+            dur = max(total - used + absorbed, 2.5)
             lines = [(cta, 44 if ratio == "16:9" else 52), (disc, 22)]
-            parts.append(media.card(lines, dur, ratio, work / f"endcard_{ratio.replace(':', 'x')}.mp4"))
-        name = f"final/film_{ratio.replace(':', 'x')}.mp4"
-        audio = ctx.store.path("audio/final/mix.wav")
-        if use_clip_audio:
-            if not clip_audio:
+            parts.append((media.card(lines, dur, ratio, work / f"endcard_{rt}.mp4"), dur))
+            cuts.append(("dissolve", FADE_TO_CARD, "into the end card" + (f"; missing payoff {', '.join(missing)}" if missing else "")))
+        starts = media.assemble([(p, d) for p, d in parts], [(k, d) for k, d, _ in cuts], work / f"picture_{rt}.mp4")
+        cut_times = dict(zip(beats, starts))
+        if ratio == o.get("aspect_ratios", ["16:9"])[0]:
+            cut_log = [{"from": (beats + ["end card"])[i], "to": (beats + ["end card"])[i + 1], "cut": k, "seconds": d,
+                        "at": round(starts[i + 1], 2), "why": why} for i, (k, d, why) in enumerate(cuts)]
+        mix_path = None
+        voices = live_audio.final_tracks(ctx, cut_times) if not ctx.replay else []
+        pic = media.probe(work / f"picture_{rt}.mp4")["duration"]
+        planned_audio = plan and (plan["sfx"] or plan["music"])
+        if seedance:
+            if not seedance_tracks:
                 raise NeedsUser("The generated Seedance clips have no audio. Review the shots before exporting.")
-            audio = work / f"seedance-{ratio.replace(':', 'x')}.wav"
-            media.mix_audio(clip_audio, picture_time, audio)
-        media.concat_with_audio(parts, ctx.store.path(name), audio if audio.exists() else None)
+            mix_path = work / f"mix_{rt}.wav"
+            media.mix_audio([(path, cut_times[beat], 1.0) for beat, path in seedance_tracks.items()], pic, mix_path)
+        elif planned_audio or voices:
+            mix_path = sound.mix(plan or {"sfx": [], "music": []}, ctx.store.path("audio/final"), cut_times,
+                                 pic, work / f"mix_{rt}.wav", voices)
+        if mix_path and ratio == o.get("aspect_ratios", ["16:9"])[0]:
+            dest = ctx.store.path("audio/final/mix.wav")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(mix_path, dest)
+        name = f"final/film_{rt}.mp4"
+        media.mux(work / f"picture_{rt}.mp4", mix_path, ctx.store.path(name))
         exports.append(name)
     if o.get("thumbnail", True) and exports:
         media.frame(ctx.store.path(exports[0]), 20.0, ctx.store.path("final/thumbnail.jpg"))
     shutil.rmtree(work)
+    ctx.store.write_json("final/cuts.json", cut_log)
     ctx.state["exports"] = exports
     ctx.save()
-    return f"{len(exports)} exports"
+    for c in cut_log:
+        ctx.publish("cut", note=f"{c['from']} → {c['to']}: {c['cut']}{' ' + str(c['seconds']) + ' s' if c['seconds'] else ''} ({c['why']})")
+    return f"{len(exports)} exports, {sum(c['cut'] == 'dissolve' for c in cut_log)} dissolves, sound {'mixed' if plan else 'none'}"
+
+
+@code_checks.code("F17")
+def no_jump_cuts(ctx: Context):
+    cuts = ctx.store.read_json("final/cuts.json", [])
+    hard_jumps = [c for c in cuts if c["cut"] == "hard" and "jump" in c["why"]]
+    return [(f"{c['from']}→{c['to']}", c not in hard_jumps, f"{c['cut']}: {c['why']}", None) for c in cuts] or [("film", None, "no cuts yet", None)]
+
+
+def end_card_reserve(ctx: Context) -> float:
+    return 2.5 if not ctx.replay and ctx.options.get("end_card", True) else 0.0
+
+
+@code_checks.code("F18")
+def slots_kept(ctx: Context):
+    rows = code_checks.cue_sheet(ctx)
+    total = (float(rows[-1]["end_s"]) if rows else 0) + end_card_reserve(ctx)
+    out = []
+    for e in ctx.state.get("exports", []):
+        d = media.probe(ctx.store.path(e))["duration"]
+        out.append((e, abs(d - total) <= 0.1, f"{d:.2f} s vs cue sheet {total:.1f} s (dissolves absorbed by the end card)", d))
+    return out or [("film", None, "no exports yet", None)]
+
+
+@code_checks.code("F19")
+def sound_carries(ctx: Context):
+    plan = ctx.store.read_json("audio/plan.json")
+    if not plan or not (plan["sfx"] or plan["music"]):
+        return [("film", None, "no sound bed planned", None)]
+    have = [i["file"] for i in plan["sfx"] + plan["music"] if ctx.store.exists(f"audio/final/{i['file']}")]
+    ok = ctx.store.exists("audio/final/mix.wav") and len(have) == len(plan["sfx"]) + len(plan["music"])
+    return [("film", ok, f"{len(have)} sounds mixed under the cuts (ambience J-cut 0.3 s, music cross-faded)", len(have))]
+
+
+@code_checks.code("F20")
+def payoff_present(ctx: Context):
+    shots = ctx.state["steps"]["27"].get("shots", {})
+    missing = [b for b, s in shots.items() if s["status"] == "dropped"]
+    return [("film", not missing, "every beat is on screen" if not missing else
+             f"beat(s) {', '.join(missing)} left out: the story is incomplete until regenerated or rewritten", None)]
 
 
 @code_checks.code("F1")
 def final_length(ctx: Context):
     rows = code_checks.cue_sheet(ctx)
-    total = float(rows[-1]["end_s"]) if rows else 0
-    if not ctx.replay and ctx.options.get("end_card", True):
-        total += 2.5
+    total = (float(rows[-1]["end_s"]) if rows else 0) + end_card_reserve(ctx)
     out = []
     for e in ctx.state.get("exports", []):
         d = media.probe(ctx.store.path(e))["duration"]
-        out.append((e, abs(d - total) <= 1.0, f"{d:.2f} s vs planned duration {total:.1f} s", d))
+        out.append((e, abs(d - total) <= 1.0, f"{d:.2f} s vs radio cut {total:.1f} s", d))
     return out or [("film", None, "no exports yet", None)]
 
 

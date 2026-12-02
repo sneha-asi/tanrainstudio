@@ -67,8 +67,8 @@ async def run(step: Step, ctx: Context) -> str | None:
         )
     if step.id == 6:
         instruction += (
-            " For line-timing.md use the columns Beat ID | Scene | Type | Character | What | Est. s."
-            " Use numeric scene-beat IDs, numeric seconds, and type dialogue for spoken lines."
+            " For line-timing.md use the columns Beat ID | Scene | Type | Character | What | Est. s | Sound notes."
+            " Use only approved sound direction in Sound notes. Use numeric scene-beat IDs, numeric seconds, and type dialogue for spoken lines."
             " Copy exact dialogue into What and use the speaker's name in Character."
             " Reserve 2.5 seconds from the requested length when an end card is enabled."
         )

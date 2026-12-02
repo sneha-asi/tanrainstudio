@@ -18,7 +18,7 @@ Facts only. How voices, temp sound and the radio cut are produced: [sound-design
 
 | Source | Use | Licence notes |
 |---|---|---|
-| **ElevenLabs Music** (same account and key as voices) | Default music for brand films (steps 8, 29) | ElevenLabs states the music is cleared for commercial use on paid plans; confirm the plan before a brand film is released |
+| **ElevenLabs Music** (same account and key as voices; **API is paid-plan only**: free tier returns `402 paid_plan_required`, checked 2 Dec 2026; free-tier fallback: [sound-generation bed](../../sound-designer/references/elevenlabs-sound.md)) | Default music for brand films (steps 8, 29) | ElevenLabs states the music is cleared for commercial use on paid plans; confirm the plan before a brand film is released |
 | **Pixabay Music** | Free fallback, picked by hand | Free for commercial use, no attribution; no official music API, so not automated |
 | Brand's own track or sonic logo | When the brand supplies it | The brand confirms it holds the rights |
 | YouTube Audio Library and royalty-free tracks on YouTube | Private temp timing only | Audio Library tracks are cleared for use on YouTube; a brand film is commercial use and runs elsewhere, so never in a delivered brand film. Scraping YouTube breaks its terms |

@@ -93,6 +93,9 @@ export function FilmScreen({ film, onDone }: { film: Film; onDone: () => void })
           </figure>
         ))}
       </div>
+      {film.state.run_mode === "replay" && film.files.includes("audio/final/music_1.mp3") && (
+        <p className="mt-3 text-sm text-ink/60">Ambience and music by ElevenLabs.</p>
+      )}
       <ChangeDialog film={film} onDone={onDone} />
     </div>
   );

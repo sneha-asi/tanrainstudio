@@ -46,14 +46,19 @@ async def test_live_dialogue_and_music_mix(settings, tmp_path, monkeypatch):
     monkeypatch.setattr(media, "audio_duration", lambda path: 1.0)
     assert live_audio.voice_slots(ctx)[0][1] is False
     monkeypatch.setattr(media, "audio_duration", original_duration)
-    await live_audio.final_mix(ctx)
+    from backend import sound
+    from backend.production import final_sound
+    ctx.settings = settings.model_copy(update={"run_mode": "live"})
+    await final_sound(BY_ID[29], ctx)
+    sound.mix(store.read_json("audio/plan.json"), store.path("audio/final"), {}, 3,
+              store.path("audio/final/mix.wav"), live_audio.final_tracks(ctx, {}))
 
     second = cue_sheet(ctx)[1]
     assert (second["start_s"], second["end_s"], second["line"]) == ("1.000", "3.000", "Approved line")
     assert media.audio_duration(store.path("radio-cut.wav")) == pytest.approx(3)
     assert media.audio_duration(store.path("audio/final/mix.wav")) == pytest.approx(3)
-    assert [path for path, _ in requested] == ["/v1/text-to-speech/voice1", "/v1/music", "/v1/text-to-speech/voice1"]
-    assert requested[1][1]["prompt"] == opts["music_mood"]
+    assert [path for path, _ in requested] == ["/v1/text-to-speech/voice1", "/v1/sound-generation", "/v1/text-to-speech/voice1"]
+    assert opts["music_mood"] in requested[1][1]["text"]
 
 
 @pytest.mark.asyncio

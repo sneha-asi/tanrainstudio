@@ -81,7 +81,7 @@ def concat_with_audio(parts: list[Path], out: Path, audio: Path | None = None) -
     dur = probe(tmp)["duration"]
     if audio and audio.exists():
         ff("-i", str(tmp), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-           "-af", "apad,loudnorm=I=-14:TP=-1.5:LRA=11", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(out))
+           "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(out))
     else:
         ff("-i", str(tmp), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v", "-map", "1:a",
            "-c:v", "copy", "-c:a", "aac", "-shortest", "-movflags", "+faststart", str(out))
@@ -92,6 +92,54 @@ def concat_with_audio(parts: list[Path], out: Path, audio: Path | None = None) -
 
 def has_ffmpeg() -> bool:
     return bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+
+
+def boundary_similarity(a: Path, b: Path) -> float:
+    """F17: Pearson correlation of two frames at 64x36 greyscale (1.0 = same framing)."""
+    import numpy as np
+    from PIL import Image
+    x = np.asarray(Image.open(a).convert("L").resize((64, 36)), dtype=float).ravel()
+    y = np.asarray(Image.open(b).convert("L").resize((64, 36)), dtype=float).ravel()
+    if x.std() == 0 or y.std() == 0:
+        return 0.0
+    return round(float(np.corrcoef(x, y)[0, 1]), 3)
+
+
+def assemble(parts: list[tuple[Path, float]], cuts: list[tuple[str, float]], out: Path) -> list[float]:
+    """Joins segments with the given cuts ('hard' or 'dissolve', seconds). Returns each part's start time."""
+    inputs, filters = [], []
+    for i, (p, _) in enumerate(parts):
+        inputs += ["-i", str(p)]
+        filters.append(f"[{i}:v]fps={FPS},settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[p{i}]")
+    cur, length, starts = "[p0]", parts[0][1], [0.0]
+    for i in range(1, len(parts)):
+        kind, d = cuts[i - 1]
+        lbl = f"[v{i}]"
+        if kind == "dissolve" and d > 0:
+            off = length - d
+            filters.append(f"{cur}[p{i}]xfade=transition=fade:duration={d:.3f}:offset={off:.3f}{lbl}")
+            starts.append(off)
+            length += parts[i][1] - d
+        else:
+            filters.append(f"{cur}[p{i}]concat=n=2:v=1:a=0{lbl}")
+            starts.append(length)
+            length += parts[i][1]
+        cur = lbl
+    args = [*inputs, "-filter_complex", ";".join(filters), "-map", cur]
+    args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-an", str(out)]
+    ff(*args)
+    return starts
+
+
+def mux(video: Path, audio: Path | None, out: Path) -> Path:
+    dur = probe(video)["duration"]
+    if audio and audio.exists():
+        ff("-i", str(video), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
+           "-t", f"{dur:.3f}", "-movflags", "+faststart", str(out))
+    else:
+        ff("-i", str(video), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v", "-map", "1:a",
+           "-c:v", "copy", "-c:a", "aac", "-shortest", "-movflags", "+faststart", str(out))
+    return out
 
 
 def audio_duration(path: Path) -> float:

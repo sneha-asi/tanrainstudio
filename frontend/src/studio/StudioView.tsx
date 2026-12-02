@@ -9,6 +9,7 @@ function eventLine(e: FilmEvent): string | null {
   if (e.type === "stop") return `stop: ${e.stop} — waiting for the brand`;
   if (e.type === "film_done") return "film finished";
   if (e.type === "cost") return `cost: ${e.note}`;
+  if (e.type === "cut") return `cut: ${e.note}`;
   return null;
 }
 

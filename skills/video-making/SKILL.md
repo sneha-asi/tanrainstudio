@@ -74,6 +74,7 @@ Set once per film and used for every conform. Defaults (change per film):
 10. **If captions are requested:** burn in captions from `hook.md` per aspect ratio, inside that format's safe zone (recipes §11).
 11. **If an end card is requested:** append the end card (logo and call to action, brand colours) per aspect ratio (recipes §12).
 12. **Export** each version; measure loudness; confirm the length is within `brief.md`'s limit.
+12b. **Cut types and continuity**: hard cut, short dissolve or dissolve per cut, trims capped at the clip's spare length, sound bridges — [references/cutting-and-continuity.md](references/cutting-and-continuity.md).
 13. **Check**: [../director-eye/checks/final-cut.md](../director-eye/checks/final-cut.md) and [../director-eye/checks/brand-compliance.md](../director-eye/checks/brand-compliance.md).
 
 Every command, tested: [references/ffmpeg-recipes.md](references/ffmpeg-recipes.md).

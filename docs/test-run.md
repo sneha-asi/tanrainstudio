@@ -91,3 +91,6 @@ Cut 03 → 04 jumps ΔE 11.7: a planned light change (path to hilltop, lights to
 Shot 05-01 still uses the recorded provider refusal in replay. The proposed repair keeps the script action, locked style prefix and wardrobe text, and changes the camera to a low, side-on view at blanket height. The local reference review found two Asha plates, one Noor plate, and the hilltop with no visible wordmarks. The reviewed files still need confirmed public URLs before a provider request.
 
 The repair script assembles the prompt locally and supports a free estimate. The live price response, paid retry, status payload, and shot checks are pending.
+
+
+The merged replay passed the browser flow from brief through exports. F18 measured 30.042 s (16:9) and 30.000 s (9:16). F19 confirmed seven recorded sound assets in the mix. F20 still reports the 05-01 story gap.

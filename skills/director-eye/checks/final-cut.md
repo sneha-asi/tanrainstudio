@@ -21,6 +21,10 @@ Inputs: `final/` (every export), `brief.md` (length, aspect ratios, platforms), 
 | F14 | *If a hook is requested:* the hook lands in the first 2–3 seconds of every export (reframed versions included). | VISION | WARN |
 | F15 | Product continuity across cuts: same product, same state sequence as the script. | VISION | BLOCK |
 | F16 | Story order and clarity on the assembled film: [story-order.md](story-order.md) SO6–SO8 (stranger test, emotional arc, screen direction). | VISION | BLOCK |
+| F17 | No jump cuts: at every hard cut inside one location the boundary frames differ (frame similarity < 0.6 *(tune)*); otherwise the cut is a short dissolve — [../../video-making/references/cutting-and-continuity.md](../../video-making/references/cutting-and-continuity.md). | CODE | BLOCK |
+| F18 | Every beat fills its cue-sheet slot: no trim shortened a slot, and dissolves are absorbed by the end card, so the film is the cue-sheet length within ±0.1 s. | CODE | BLOCK |
+| F19 | Sound carries every cut: each beat's ambience is in the mix (J-cut 0.3 s before its picture), music runs under the cuts without stopping dead — [../../sound-designer/references/elevenlabs-sound.md](../../sound-designer/references/elevenlabs-sound.md). | CODE | BLOCK |
+| F20 | Every beat is on screen; a beat left out (e.g. a refused shot) is reported to the person as a story gap. | CODE | WARN |
 | F10 | Humanize: the user watches the cut. Does it feel made by a person? | HUMAN | BLOCK |
 
 **On fail:** F1–F4 and F11 are fixed in assembly (video-making). F12–F14 go to hook-writer (copy) or video-making (burn-in, timing, reframing). F5, F9 go to sound-designer. F6–F8 send the named shot back to the shots stage. F15 sends the named shot back to the shots stage. F10: the user names the shots or passages to redo.

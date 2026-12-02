@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
 import math
 import re
 from pathlib import Path
@@ -24,10 +25,11 @@ def timing(ctx: Context) -> list[dict]:
         cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
         if not re.fullmatch(r"\d+-\d+", cells[0]):
             continue
-        if len(cells) not in {5, 6}:
+        if len(cells) not in {5, 6, 7}:
             raise NeedsUser(f"Beat {cells[0]} needs a complete timing row.")
         beat, scene, kind = cells[:3]
-        speaker, words, seconds = cells[3:] if len(cells) == 6 else ("", *cells[3:])
+        speaker, words, seconds = cells[3:6] if len(cells) >= 6 else ("", *cells[3:])
+        notes = cells[6] if len(cells) == 7 else ""
         try:
             seconds = float(seconds)
         except ValueError:
@@ -36,7 +38,7 @@ def timing(ctx: Context) -> list[dict]:
             raise NeedsUser(f"Check the scene, ID and duration for beat {beat}.")
         seen.add(beat)
         rows.append(dict(beat_id=beat, scene=scene, type=kind.lower(), character=speaker,
-                         text=words.replace(r"\|", "|"), seconds=seconds))
+                         text=words.replace(r"\|", "|"), seconds=seconds, notes=notes))
     if not rows:
         raise NeedsUser("The script needs beat timings before the radio cut can be built.")
     return rows
@@ -84,7 +86,7 @@ def locked_voice_prompt(ctx: Context, row: dict) -> str | None:
 
 
 async def voices(ctx: Context, final: bool = False) -> str:
-    rows = cue_sheet(ctx) if final or ctx.store.exists("cue-sheet.csv") else timing(ctx)
+    rows = cue_sheet(ctx) if final or not ctx.store.exists("line-timing.md") else timing(ctx)
     lines = spoken_lines(rows)
     voice_ids = {key.strip().casefold(): value for key, value in ctx.options.get("voice_ids", {}).items()}
     takes = []
@@ -133,17 +135,21 @@ def voice_slots(ctx: Context):
 async def temp_sound(ctx: Context) -> str:
     if ctx.options.get("audio_source") == "seedance":
         return "Sound will be generated with the video."
-    duration = sum(row["seconds"] for row in timing(ctx))
-    request = sound.plan(ctx.options.get("music_mood"), duration)
-    if request is None:
-        return "No music direction selected."
-    mood, length, rel = request
-    if not ctx.store.exists(rel):
-        await provider(ctx).music(mood, length, ctx.store.path(rel))
-        ctx.store.append_jsonl("asset-log.jsonl", {"asset": rel, "source": "ElevenLabs Music",
-                                                   "licence": "Verify release rights for the account plan."})
-    ctx.store.write_json("audio/temp/plan.json", {"music": rel})
-    return "Instrumental bed ready."
+    planned, start = [], 0.0
+    for row in timing(ctx):
+        end = start + row["seconds"]
+        planned.append(dict(row, start_s=start, end_s=end))
+        start = end
+    plan = sound.plan(planned, ctx.options.get("music_mood"))
+    if not (plan["music"] or plan["sfx"]):
+        ctx.store.write_json("audio/temp/plan.json", {})
+        return "No music or ambience direction selected."
+    digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:16]
+    rel = f"audio/temp/{digest}"
+    for entry in await sound.generate(plan, ctx.store.path(rel), provider(ctx)):
+        ctx.store.append_jsonl("asset-log.jsonl", dict(entry, asset=f"{rel}/{entry['asset']}"))
+    ctx.store.write_json("audio/temp/plan.json", {"plan": plan, "directory": rel})
+    return "Temporary sound ready."
 
 
 def radio_cut(ctx: Context) -> str:
@@ -163,43 +169,29 @@ def radio_cut(ctx: Context) -> str:
             seconds = max(seconds, media.audio_duration(path))
             tracks.append((path, elapsed, 1.0))
         end = round(elapsed + seconds, 3)
-        writer.writerow(dict(row, start_s=f"{elapsed:.3f}", end_s=f"{end:.3f}", audio_file=rel, notes=""))
+        writer.writerow(dict(row, start_s=f"{elapsed:.3f}", end_s=f"{end:.3f}", audio_file=rel))
         elapsed = end
     total = elapsed + (2.5 if ctx.options.get("end_card", True) else 0)
     if total > ctx.options["length_s"]:
         raise NeedsUser(f"The cut with its end card is {total:.2f}s. Shorten it to fit {ctx.options['length_s']}s.")
-    music = music_bed(ctx)
-    if tracks or music:
-        sound.mix(tracks, music, elapsed, ctx.store.path("radio-cut.wav"))
+    session = ctx.store.read_json("audio/temp/plan.json", {})
+    if session:
+        sound.mix(session["plan"], ctx.store.path(session["directory"]), {}, elapsed,
+                  ctx.store.path("radio-cut.wav"), tracks)
+    elif tracks:
+        media.mix_audio(tracks, elapsed, ctx.store.path("radio-cut.wav"))
     ctx.store.write_text("cue-sheet.csv", output.getvalue())
     return f"{len(rows)} beats, {elapsed:.2f}s"
 
 
-async def final_mix(ctx: Context) -> str:
-    if ctx.options.get("audio_source") == "seedance":
-        return "Using audio from the generated shots."
-    rows = cue_sheet(ctx)
-    if not rows:
-        raise NeedsUser("Final sound needs the approved cue sheet.")
-    duration = float(rows[-1]["end_s"])
-    tracks: list[tuple[Path, float, float]] = []
-    if ctx.options.get("voice") != "wordless":
-        for row in spoken_lines(rows):
-            rel = line_path(row, final=True)
-            if not ctx.store.exists(rel):
-                raise NeedsUser(f"The final recording for beat {row['beat_id']} is missing.")
-            tracks.append((ctx.store.path(rel), float(row["start_s"]), 1.0))
-    music = music_bed(ctx)
-    mix = ctx.store.path("audio/final/mix.wav")
-    if tracks or music:
-        sound.mix(tracks, music, duration, mix)
-        return "Mixed final audio"
-    mix.unlink(missing_ok=True)
-    return "No final audio selected"
-
-
-def music_bed(ctx: Context) -> Path | None:
-    track = ctx.store.read_json("audio/temp/plan.json", {}).get("music")
-    if track and ctx.store.exists(track):
-        return ctx.store.path(track)
-    return None
+def final_tracks(ctx: Context, cut_times: dict[str, float]) -> list[tuple[Path, float, float]]:
+    tracks = []
+    if ctx.options.get("voice") == "wordless" or ctx.options.get("audio_source") == "seedance":
+        return tracks
+    for row in spoken_lines(cue_sheet(ctx)):
+        rel = line_path(row, final=True)
+        if not ctx.store.exists(rel):
+            raise NeedsUser(f"The final recording for beat {row['beat_id']} is missing.")
+        start = cut_times.get(row["beat_id"], float(row["start_s"]))
+        tracks.append((ctx.store.path(rel), start, 1.0))
+    return tracks
