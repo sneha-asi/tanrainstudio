@@ -34,6 +34,8 @@ class Options(BaseModel):
     key_message: str | None = None
     call_to_action: str | None = None
     cast: Literal["suggest", "describe", "upload", "no people"] = "suggest"
+    cast_description: str | None = None
+    face_consent: bool = False
     product_display: Literal["hero", "in use", "subtle", "not at all"] = "in use"
     label_readable: bool = True
     use_brand_colours: bool = True

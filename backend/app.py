@@ -79,6 +79,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/films")
     def create_film(form: dict = Body(...)) -> dict:
         from backend.form import BrandForm
+        from backend.guardrails import screen
+        if (problems := screen(form)):
+            raise HTTPException(422, " ".join(problems))
         try:
             BrandForm.model_validate(form)
         except Exception as e:
@@ -153,6 +156,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                                   "author": "person", "approved_by": "person", "timestamp": __import__("backend.store", fromlist=["now"]).now()})
         orch.start(film_id)
         return {"left_out": beat}
+
+    @app.post("/api/films/{film_id}/changes/preview")
+    def change_preview(film_id: str, change: dict = Body(...)) -> dict:
+        from backend import changes
+        try:
+            return changes.affected(orch.context(store_or_404(film_id)), change)
+        except (ValueError, KeyError) as e:
+            raise HTTPException(422, str(e))
+
+    @app.post("/api/films/{film_id}/changes/apply")
+    async def change_apply(film_id: str, change: dict = Body(...)) -> dict:
+        from backend import changes
+        t = orch.tasks.get(film_id)
+        if t and not t.done():
+            raise HTTPException(409, "the film is still running; wait for it to stop")
+        try:
+            out = changes.apply(orch.context(store_or_404(film_id)), change)
+        except (ValueError, KeyError) as e:
+            raise HTTPException(422, str(e))
+        orch.start(film_id)
+        return out
 
     @app.get("/api/films/{film_id}/downloads")
     def downloads(film_id: str) -> list[dict]:

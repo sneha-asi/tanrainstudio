@@ -20,7 +20,7 @@ from backend.executors import Context, NeedsUser
 from backend.registry import BY_ID, STEPS, Step
 from backend.store import FilmStore, now
 
-DONE = {"locked", "skipped"}
+DONE = {"locked", "skipped"}  # 'stale' steps run again
 HALT = {"needs_approval", "needs_user", "failed"}
 
 

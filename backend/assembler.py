@@ -34,7 +34,11 @@ def assemble(shot: dict, ctx: Context) -> str:
     neg = [n for n in neg if not any(mentions(n, e["keywords"]) for e in els)]
     avoid = [a for a in ctx.options.get("things_to_avoid", []) if a]
     tail = ", ".join(neg + [f"no {a}" for a in avoid])
-    parts = [lk.get("style_prefix", ""), shot["action"].strip(), (tail[0].upper() + tail[1:] + ".") if tail else ""]
+    action = shot["action"].strip()
+    for c, old_list in lk.get("wardrobe_history", {}).items():   # a changed locked phrase replaces the old one
+        for old in old_list:
+            action = action.replace(old, lk["wardrobe"][c])
+    parts = [lk.get("style_prefix", ""), action, (tail[0].upper() + tail[1:] + ".") if tail else ""]
     prompt = " ".join(p for p in parts if p)
     verify(prompt, shot, lk)
     return prompt
