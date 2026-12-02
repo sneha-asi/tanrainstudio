@@ -25,6 +25,13 @@ class ElevenLabs:
         dest.write_bytes(await self._bytes(f"/v1/text-to-speech/{voice_id}", {"text": text, "voice_settings": voice_settings or {}}))
         return dest
 
+    async def sound(self, text: str, duration_s: float, dest: Path, prompt_influence: float = 0.5) -> Path:
+        """Ambience, effects or a music bed (works on the free plan)."""
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(await self._bytes("/v1/sound-generation", {"text": text, "duration_seconds": round(duration_s, 2),
+                                                                     "prompt_influence": prompt_influence}))
+        return dest
+
     async def music(self, prompt: str, length_ms: int, dest: Path) -> Path:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(await self._bytes("/v1/music", {"prompt": prompt, "music_length_ms": length_ms}))

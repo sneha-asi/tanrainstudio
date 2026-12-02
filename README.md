@@ -41,7 +41,7 @@ Open http://localhost:8000, click **Use the sample brand (Lumen & Co.)** → **M
 
 ## What's real and what's replayed
 
-Real in replay: the orchestration, gates, locks, every CODE check, the repair choice, cost from the provider's published rates (the estimate matches the recorded run: $5.21), colour measurement, the colour-match repair (the LUT is applied by ffmpeg), assembly, end card and exports. Replayed: the model's text and the provider's images and clips, served from the recorded run. Not yet run against real providers in this build: the live adapters (tested against mocked HTTP; first real test is one 4 s 480p shot, about $0.32).
+Real in replay: the orchestration, gates, locks, every CODE check, the repair choice, cost from the provider's published rates (the estimate matches the recorded run: $5.21), colour measurement, the colour-match repair (the LUT is applied by ffmpeg), assembly with cut types chosen per cut (hard cut, dissolve on a jump-cut risk or a change of place, fade into the end card), the sound mix against the real cut times, end card and exports. Replayed: the model's text and the provider's images and clips, served from the recorded run. The sound (ambience per beat and a music bed, from the cue sheet) was made with the real ElevenLabs API and saved with the recording; the script is wordless, so there are no voices. Not yet run against real providers in this build: the live adapters (tested against mocked HTTP; first real test is one 4 s 480p shot, about $0.32).
 
 ## Built with
 
