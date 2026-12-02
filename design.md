@@ -2,6 +2,10 @@
 
 TanRain is a workspace for making and checking short brand films. A producer should be able to see the next decision, the evidence behind it, and whether the film is ready to deliver without learning how the pipeline is implemented.
 
+## Landing page
+
+The home page opens with the deck’s promise, a short description of the approval-led workflow, and a **Start Now** link. The featured short film sits above the client list. A dim storyboard image supplies visual texture in the hero. The boards and review controls stay in the workspace behind **Start Now**.
+
 ## Workspace
 
 | Region | Purpose |

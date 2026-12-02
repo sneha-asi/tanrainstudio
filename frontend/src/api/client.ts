@@ -1,3 +1,6 @@
+import { browserReplay } from "./mode";
+import { replayFile, replayRequest } from "./browserReplay";
+
 // Typed client for the backend API (docs/lld.md §11).
 
 export type Health = {
@@ -15,7 +18,7 @@ export type RecordedFilm = {
 };
 
 export type StepInfo = { id: number; name: string; plain: string; stage: string; approval: string | null; kind: string; check: string | null };
-export type StepState = { status: string; attempt?: number; note?: string; stop?: string };
+export type StepState = { status: string; attempt?: number; note?: string | null; stop?: string };
 export type Current = { step: number; status: string; stop: string | null } | null;
 export type Cost = { range?: [number, number]; estimate?: number; maximum?: number; approved?: number; used: number; cap?: number | null; bill?: number };
 export type FilmState = {
@@ -34,6 +37,7 @@ const apiBase = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 const apiUrl = (path: string) => `${apiBase}/api${path}`;
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  if (browserReplay) return replayRequest(path, init) as Promise<T>;
   const r = await fetch(apiUrl(path), init);
   if (!r.ok) {
     let msg = `${r.status}`;
@@ -50,7 +54,7 @@ const get = <T,>(p: string) => req<T>(p);
 const post = <T,>(p: string, body?: unknown) =>
   req<T>(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
 
-export const fileUrl = (film: string, path: string) => apiUrl(`/films/${encodeURIComponent(film)}/files/${path}`);
+export const fileUrl = (film: string, path: string) => browserReplay ? replayFile(path) : apiUrl(`/films/${encodeURIComponent(film)}/files/${path}`);
 
 export const api = {
   health: () => get<Health>("/health"),
@@ -98,7 +102,7 @@ export function useFilm(id: string | null) {
     }).catch(() => {});
     void load();
     void history();
-    const stream = typeof EventSource === "undefined" ? null : new EventSource(apiUrl(`/films/${id}/events`));
+    const stream = browserReplay || typeof EventSource === "undefined" ? null : new EventSource(apiUrl(`/films/${id}/events`));
     if (stream) {
       stream.addEventListener("hello", () => { void load(); void history(); });
       stream.onmessage = (message) => {
@@ -112,7 +116,7 @@ export function useFilm(id: string | null) {
     }
     const poll = setInterval(() => {
       if (!stream || stream.readyState !== EventSource.OPEN) { void load(); void history(); }
-    }, 2000);
+    }, browserReplay ? 350 : 2000);
     return () => {
       active = false;
       clearInterval(poll);

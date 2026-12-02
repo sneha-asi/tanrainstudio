@@ -1,3 +1,4 @@
+import { browserReplay } from "../api/mode";
 import { useEffect, useState } from "react";
 import { api, fileUrl, type Film } from "../api/client";
 import { usd } from "../components/ui";
@@ -71,7 +72,7 @@ export function CostStop({ film, onDone }: { film: Film; onDone: () => void }) {
         <div className="rounded-lg bg-white p-3"><p className="text-xs text-ink/60">Estimate ({e.shots.length} shots, {e.quality})</p><p className="text-lg font-medium">{usd(e.estimate)}</p></div>
         <div className="rounded-lg bg-white p-3"><p className="text-xs text-ink/60">Most it can cost (every retry)</p><p className="text-lg">{usd(e.maximum)}</p></div>
       </div>
-      <p className="mt-2 text-xs text-ink/60">You're billed for credits used + 10% (about {usd(e.bill_estimate)}).{c.cap ? ` Your cap: ${usd(c.cap)}.` : ""}</p>
+      <p className="mt-2 text-xs text-ink/60">{browserReplay ? "Reference estimate from the recorded demo. No credits are spent." : `Credits used + 10% (about ${usd(e.bill_estimate)}).`}{c.cap ? ` Your cap: ${usd(c.cap)}.` : ""}</p>
       {c.over_cap && <p role="alert" className="mt-2 text-sm text-red-700">The estimate is over your budget cap.</p>}
       <ul className="mt-3 text-sm"><li>Disclaimer: {c.disclaimer ? `${c.disclaimer.text} (${c.disclaimer.placement})` : "none"}</li><li>Things to avoid: {c.things_to_avoid.join(", ") || "none"}</li></ul>
       <ApproveBar approveLabel="Approve and start filming" disabled={!c.plates_locked} onApprove={() => api.approve(film.id, "cost").then(onDone)} onChanges={(x) => api.changes(film.id, "cost", x).then(onDone)} />
@@ -96,7 +97,7 @@ export function FilmScreen({ film, onDone }: { film: Film; onDone: () => void })
       {film.state.run_mode === "replay" && film.files.includes("audio/final/music_1.mp3") && (
         <p className="mt-3 text-sm text-ink/60">Ambience and music by ElevenLabs.</p>
       )}
-      <ChangeDialog film={film} onDone={onDone} />
+      {!browserReplay && <ChangeDialog film={film} onDone={onDone} />}
     </div>
   );
 }

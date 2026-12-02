@@ -11,6 +11,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const step = async (name) => { console.log("✓", name); if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); };
 
 await page.goto(base);
+await page.getByRole("link", { name: "Start Now" }).first().click();
 await page.getByRole("button", { name: "Examples", exact: true }).click();
 await page.getByRole("heading", { name: "Video examples" }).waitFor();
 if (await page.locator(".example-tile video").count() !== 3) throw new Error("Expected three example videos");

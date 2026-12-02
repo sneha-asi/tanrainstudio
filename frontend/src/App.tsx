@@ -1,3 +1,4 @@
+import { browserReplay } from "./api/mode";
 import { useEffect, useState } from "react";
 import { api, useFilm, type FilmSummary, type Health } from "./api/client";
 import StudioView from "./studio/StudioView";
@@ -21,7 +22,7 @@ const examples = [
 
 type Workspace = "create" | "projects" | "examples";
 
-export default function App() {
+export default function App({ onHome }: { onHome?: () => void }) {
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
   const [films, setFilms] = useState<FilmSummary[]>([]);
@@ -87,7 +88,7 @@ export default function App() {
   return (
     <div className="workspace-shell" data-rail-collapsed={railCollapsed}>
       <aside className="workspace-rail" id="workspace-rail">
-        <button className="workspace-logo" onClick={() => goTo("create")} aria-label="TanRain Studio home">
+        <button className="workspace-logo" onClick={onHome ?? (() => goTo("create"))} aria-label="TanRain Studio home">
           <span className="logo-mark" aria-hidden="true"><i /><i /><i /></span>
           <strong>TanRain<span>STUDIO</span></strong>
         </button>
@@ -115,7 +116,7 @@ export default function App() {
                   <h1>Make a brand film</h1>
                   <p>Start with an idea and a brand kit. Review the story, look, storyboard, and cost as your film takes shape.</p>
                 </section>
-                {health?.run_mode === "replay" && <p className="mb-4 text-sm text-ink/60">Replay uses the recorded Stargazing film to demonstrate the workflow.</p>}
+                {health?.run_mode === "replay" && <p className="mb-4 text-sm text-ink/60">{browserReplay ? "Try your brief and settings. This browser demo replays the recorded Stargazing approvals and export." : "Replay uses the recorded Stargazing film to demonstrate the workflow."}</p>}
                 <FilmForm onCreated={openFilm} allowWebsiteRead={health?.run_mode === "live"} />
               </div>
               <aside className="workspace-inspector" aria-label="Demo and recent films">

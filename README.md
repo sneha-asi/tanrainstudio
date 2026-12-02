@@ -34,7 +34,7 @@ Open http://localhost:8000, click **Use the sample brand (Lumen & Co.)** → **M
 
 ## Hosting the demo
 
-The [public portfolio preview](https://tanrain-studio-portfolio.vercel.app) shows the exported film, reference boards, and studio deck. Build the standalone preview with `VITE_PORTFOLIO_PREVIEW=true`. The interactive workspace uses the backend setup below.
+The [public portfolio preview](https://tanrain-studio-portfolio.vercel.app) shows the pitch, featured film, client names, and studio deck. **Start Now** opens the same workspace with a browser replay of the recorded Stargazing checkpoints. Build that hosted mode with `VITE_PORTFOLIO_PREVIEW=true`. A deployment with `VITE_API_URL` uses the connected API.
 
 Deploy `frontend/` as the Vercel project root and set `VITE_API_URL` to the HTTPS origin of the FastAPI service. Host FastAPI using the root `Dockerfile` on a service that supports a continuously running container with ffmpeg, Server-Sent Events and a mounted volume. Set `FILMS_DIR` to the mounted directory, keep one backend replica, and set `CORS_ORIGINS` to a JSON array containing the Vercel frontend origin. Use `RUN_MODE=replay` for the demo. Keep live deployments behind access control because the app exposes film files and generation routes.
 
