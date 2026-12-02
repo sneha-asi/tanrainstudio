@@ -1,11 +1,17 @@
 {
   "_note": "The brand form for the replay demo (docs/brand-experience.md#the-form). Lumen & Co. is a fictional sample brand.",
   "idea": "A film for our fairy lights about the friend who thinks ahead, so you're never left in the dark",
-  "brand": {"kit": "brand/README.md", "website": null},
+  "brand": {
+    "kit": "brand/README.md",
+    "website": "https://lumen.example"
+  },
   "options": {
     "length_s": 30,
     "platform": "Instagram Reels",
-    "aspect_ratios": ["16:9", "9:16"],
+    "aspect_ratios": [
+      "16:9",
+      "9:16"
+    ],
     "quality": "standard",
     "cut_downs": [],
     "story_style": "emotional",
@@ -13,7 +19,7 @@
     "language": "English",
     "call_to_action": "Light up the little moments",
     "cast": "suggest",
-    "product_display": "in use",
+    "product_display": "hero",
     "label_readable": false,
     "use_brand_colours": true,
     "voice": "wordless",
@@ -23,9 +29,12 @@
     "end_card": true,
     "watermark": false,
     "thumbnail": true,
-    "disclaimer": {"text": "AI-generated film", "placement": "end card"},
-    "things_to_avoid": ["fire or open flame", "competitor products"],
+    "things_to_avoid": [
+      "fire or open flame",
+      "competitor products"
+    ],
     "budget_cap_usd": 10,
-    "retries_per_shot": 3
+    "retries_per_shot": 3,
+    "brand_name": "Lumen & Co."
   }
 }

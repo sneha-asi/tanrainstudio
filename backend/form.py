@@ -32,6 +32,7 @@ class Options(BaseModel):
     tone: Literal["warm", "premium", "playful", "bold", "calm"] | None = None
     language: str = "English"
     key_message: str | None = None
+    brand_name: str | None = Field(None, max_length=100)
     call_to_action: str | None = None
     cast: Literal["suggest", "describe", "upload", "no people"] = "suggest"
     cast_description: str | None = None

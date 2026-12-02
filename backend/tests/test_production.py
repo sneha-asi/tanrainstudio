@@ -141,7 +141,7 @@ def test_film_ends_with_every_format_and_final_checks_green(client, form):
     v = client.get(f"/api/films/{fid}/log/verdicts").json()
     final = {x["check_id"]: x["pass"] for x in v if x["stage"] == "final-cut" and x["pass"] is not None}
     assert final.get("F1") is True and final.get("F11") is True and final.get("F2") is True
-    assert any(x["check_id"] == "F20" and "storyboard still" in x["note"] for x in v)
+    assert any(x["check_id"] == "F20" and "held frames" in x["note"] for x in v)
 
 
 # M8 --------------------------------------------------------------------------

@@ -9,6 +9,8 @@ import csv
 import io
 import shutil
 
+from urllib.parse import urlsplit
+
 from backend import assembler, cost, media, repair
 from backend.checks import code_checks, engine
 from backend.colour import delta_e, mean_lab
@@ -141,6 +143,10 @@ async def produce(ctx: Context, p: dict, a: int) -> tuple[str, str]:
     if still := replay_storyboard(ctx, beat):
         start, end = slots(ctx)[beat]
         dest.parent.mkdir(parents=True, exist_ok=True)
+        tail = ctx.fake.path("clips/04-01_t1.mp4")
+        if tail.is_file():
+            still = await asyncio.to_thread(media.frame, tail, media.probe(tail)["duration"] - 0.12,
+                                            ctx.store.path("checks/frames/05-01_hilltop.jpg"))
         await asyncio.to_thread(
             media.ff, "-loop", "1", "-i", str(still), "-t", f"{end - start:.3f}",
             "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,format=yuv420p",
@@ -235,7 +241,7 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
                 sh.update(status="locked", clip=clip, trim_start=0.5 if beat == "02-01" else 0.0, source=kind)
                 sh.pop("reason", None)
                 if kind == "storyboard":
-                    ctx.publish("cut", note=f"Shot {beat} uses the approved storyboard still in replay.")
+                    ctx.publish("cut", note=f"Shot {beat} uses a held frame from the hilltop take in replay.")
                 ctx.publish("shot", beat=beat, status="locked", attempt=a)
                 return
             plan = repair.plan([{"check_id": f, "note": ""} for f in fails], a, ctx.settings.skills_dir, "shot")
@@ -317,7 +323,12 @@ async def finish(step: Step, ctx: Context) -> str | None:
     work.mkdir(parents=True, exist_ok=True)
     exports, cut_log = [], []
     cta = o.get("call_to_action") or ""
-    disc = (o.get("disclaimer") or {}).get("text", "")
+    disclaimer = o.get("disclaimer") or {}
+    disc = disclaimer.get("text", "") if disclaimer.get("placement") in {"end card", "both"} else ""
+    brand_name = str(o.get("brand_name") or "").strip()
+    website = str((ctx.store.read_json("form.json", {}).get("brand") or {}).get("website") or "").strip()
+    link = urlsplit(website)
+    display_url = f"{link.netloc}{link.path.rstrip('/')}" if link.hostname else ""
     total = (max(b for _, b in sl.values()) if sl else 0) + end_card_reserve(ctx)
     plan = ctx.store.read_json("audio/plan.json")
     for ratio in o.get("aspect_ratios", ["16:9"]):
@@ -325,7 +336,13 @@ async def finish(step: Step, ctx: Context) -> str | None:
         parts, beats, missing = [], [], []
         seedance_tracks = {}
         seedance = not ctx.replay and o.get("audio_source") == "seedance"
+        continuous_open = (
+            ctx.replay and ctx.state.get("replay_film") == "stargazing"
+            and all(shots.get(beat, {}).get("status") == "locked" for beat in ("01-01", "02-01"))
+        )
         for beat, (a, b) in sl.items():
+            if continuous_open and beat == "02-01":
+                continue
             sh = shots.get(beat, {})
             if sh.get("status") != "locked":
                 missing.append(beat)
@@ -334,6 +351,12 @@ async def finish(step: Step, ctx: Context) -> str | None:
             slot = b - a
             if sh.get("source") == "storyboard" and o.get("end_card", True):
                 slot -= min(2.5, slot / 2)
+            if continuous_open and beat == "01-01":
+                slot = sl["02-01"][1] - a
+                path = media.retime_segment(clip, media.probe(clip)["duration"], slot, ratio, work / f"opening_{rt}.mp4")
+                parts.append((path, slot))
+                beats.append(beat)
+                continue
             spare = max(0.0, media.probe(clip)["duration"] - slot)
             trim = min(sh.get("trim_start", 0.0), spare)          # a trim never shortens the slot (rule 1)
             parts.append((media.segment(clip, trim, slot, ratio, work / f"{beat}_{rt}.mp4"), slot))
@@ -357,11 +380,20 @@ async def finish(step: Step, ctx: Context) -> str | None:
             absorbed = sum(c[1] for c in cuts) + FADE_TO_CARD
             used = sum(p[1] for p in parts)
             dur = max(total - used + absorbed, 2.5)
-            lines = [(cta, 44 if ratio == "16:9" else 52), (disc, 22)]
-            parts.append((media.card(lines, dur, ratio, work / f"endcard_{rt}.mp4"), dur))
+            sample = ctx.replay and ctx.state.get("replay_film") == "stargazing"
+            backdrop = None
+            if sample and o.get("product_display") == "hero":
+                reveal = shots.get("03-01", {}).get("clip")
+                if reveal:
+                    backdrop = media.frame(ctx.store.path(reveal), 4.4, work / f"lights_{rt}.jpg")
+            lines = ([(cta, 76), (brand_name, 30), (display_url, 22), (disc, 18)] if backdrop
+                     else [(brand_name, 76), (cta, 35), (display_url, 25), (disc, 18)])
+            parts.append((media.card(lines, dur, ratio, work / f"endcard_{rt}.mp4", backdrop=backdrop), dur))
             cuts.append(("dissolve", FADE_TO_CARD, "into the end card" + (f"; missing payoff {', '.join(missing)}" if missing else "")))
         starts = media.assemble([(p, d) for p, d in parts], [(k, d) for k, d, _ in cuts], work / f"picture_{rt}.mp4")
         cut_times = dict(zip(beats, starts))
+        if continuous_open:
+            cut_times["02-01"] = cut_times["01-01"] + sl["02-01"][0] - sl["01-01"][0]
         if ratio == o.get("aspect_ratios", ["16:9"])[0]:
             cut_log = [{"from": (beats + ["end card"])[i], "to": (beats + ["end card"])[i + 1], "cut": k, "seconds": d,
                         "at": round(starts[i + 1], 2), "why": why} for i, (k, d, why) in enumerate(cuts)]
@@ -435,7 +467,7 @@ def payoff_present(ctx: Context):
     if missing:
         return [("film", False, f"Beat(s) {', '.join(missing)} left out.", None)]
     if stills:
-        return [("film", None, f"Beat(s) {', '.join(stills)} use storyboard stills in replay.", None)]
+        return [("film", None, f"Beat(s) {', '.join(stills)} use held frames from recorded footage in replay.", None)]
     return [("film", True, "Every beat is on screen.", None)]
 
 

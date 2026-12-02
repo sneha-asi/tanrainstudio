@@ -54,22 +54,48 @@ def segment(video: Path, start: float, dur: float, ratio: str, out: Path) -> Pat
     return out
 
 
-def _txt(s: str) -> str:
-    return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’").replace("%", "\\%")
-
-
-def card(lines: list[tuple[str, int]], dur: float, ratio: str, out: Path, bg: str = "0x101018") -> Path:
-    """End card: brand line(s) on a plain background. Text only from the brief (CTA, disclaimer)."""
-    w, h = SIZE[ratio]
-    filters = []
-    y = h // 2 - sum(s for _, s in lines)
-    for text, size in lines:
-        if FONT and text:
-            filters.append(f"drawtext=fontfile={FONT}:text='{_txt(text)}':fontcolor=white:fontsize={size}:x=(w-text_w)/2:y={y}")
-        y += int(size * 1.8)
-    vf = ",".join(filters + ["format=yuv420p"])
-    ff("-f", "lavfi", "-i", f"color=c={bg}:s={w}x{h}:r={FPS}:d={dur:.3f}", "-vf", vf,
+def retime_segment(video: Path, source_duration: float, duration: float, ratio: str, out: Path) -> Path:
+    """Fit one uninterrupted take to a longer picture slot."""
+    ff("-i", str(video), "-t", f"{duration:.3f}", "-vf",
+       f"setpts={duration / source_duration:.8f}*PTS,{_fit(ratio)}", "-an",
        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out))
+    return out
+
+
+def card(lines: list[tuple[str, int]], dur: float, ratio: str, out: Path, backdrop: Path | None = None) -> Path:
+    """Render brand-supplied text as pixels before encoding the end card."""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+    w, h = SIZE[ratio]
+    image = Image.new("RGB", (w, h), "#101630")
+    if backdrop:
+        photo = ImageOps.fit(Image.open(backdrop).convert("RGB"), (w, h), centering=(.63, .50))
+        image = Image.blend(photo, image, .68)
+    draw = ImageDraw.Draw(image)
+    serif = next((font for font in (
+        "/System/Library/Fonts/Supplemental/Georgia.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+    ) if Path(font).exists()), FONT)
+    content = []
+    for index, (text, size) in enumerate((text, size) for text, size in lines if text):
+        family = serif if index == 0 else FONT
+        font = ImageFont.truetype(family, size) if family else ImageFont.load_default(size=size)
+        while size > 14 and draw.textlength(text, font=font) > w * .84:
+            size -= 1
+            font = ImageFont.truetype(family, size) if family else ImageFont.load_default(size=size)
+        content.append((text, font, size, ("#fff0d8", "#f3c889", "#e0e4ef")[min(index, 2)]))
+    total = sum(size * 1.45 for _, _, size, _ in content)
+    y = (h - total) / 2
+    for text, font, size, color in content:
+        draw.text((w / 2, y + size / 2), text, fill=color, font=font, anchor="mm")
+        y += size * 1.45
+    still = out.with_suffix(".png")
+    image.save(still)
+    try:
+        ff("-loop", "1", "-i", str(still), "-t", f"{dur:.3f}", "-r", str(FPS),
+           "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out))
+    finally:
+        still.unlink(missing_ok=True)
     return out
 
 
