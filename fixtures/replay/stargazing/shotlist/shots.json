@@ -1,0 +1,129 @@
+[
+ {
+  "beat": "01-01",
+  "dur": 6,
+  "refs": [
+   "ASHA_full",
+   "ASHA_face",
+   "NOOR",
+   "PATH"
+  ],
+  "action": "Dusk on the narrow dirt path at the edge of the pine woods from image 4. The woman from image 3, a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, walks uphill ahead, unhurried. Behind her, the woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, follows close, gripping a small matte-black hand torch pointed at the ground, its small white beam shaking; her eyes flick to the dark trees and back.  Camera: wide shot, static at path level, both women walk toward the camera and slightly past it.",
+  "model": "bytedance/seedance-2.0/reference-to-video",
+  "body": {
+   "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Dusk on the narrow dirt path at the edge of the pine woods from image 4. The woman from image 3, a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, walks uphill ahead, unhurried. Behind her, the woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, follows close, gripping a small matte-black hand torch pointed at the ground, its small white beam shaking; her eyes flick to the dark trees and back. Camera: wide shot, static at path level, both women walk toward the camera and slightly past it. No text, no logos, no other people. Natural human movement, real weight and breath.",
+   "image_urls": [
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b1b-75f9-8e84-afb1981f0d81/0843b904-0859-4879-8c6b-3111f1eb2cdb.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8933-71a7-bf20-db2645104686/abf060c1-409e-43bb-be59-f4d1bb1018a8.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a5-7aeb-9565-28b99e53acc7/abce2c45-0e86-4ea6-abbf-370d83de2546.jpg"
+   ],
+   "duration": 6,
+   "resolution": "720p",
+   "aspect_ratio": "16:9",
+   "generate_audio": true
+  }
+ },
+ {
+  "beat": "02-01",
+  "dur": 5,
+  "refs": [
+   "ASHA_full",
+   "ASHA_face",
+   "PATH"
+  ],
+  "action": "Night on the same path from image 4, now almost fully dark, only cool moonlight. The woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, holds a small matte-black hand torch; its beam flickers twice and goes out. She freezes, takes one quick breath, eyes wide, face lit only by faint blue moonlight.  Camera: medium shot at eye level, very slow push-in of about ten percent.",
+  "model": "bytedance/seedance-2.0/reference-to-video",
+  "body": {
+   "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Night on the same path from image 4, now almost fully dark, only cool moonlight. The woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, holds a small matte-black hand torch; its beam flickers twice and goes out. She freezes, takes one quick breath, eyes wide, face lit only by faint blue moonlight. Camera: medium shot at eye level, very slow push-in of about ten percent. No text, no logos, no other people. Natural human movement, real weight and breath.",
+   "image_urls": [
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b1b-75f9-8e84-afb1981f0d81/0843b904-0859-4879-8c6b-3111f1eb2cdb.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a5-7aeb-9565-28b99e53acc7/abce2c45-0e86-4ea6-abbf-370d83de2546.jpg"
+   ],
+   "duration": 5,
+   "resolution": "720p",
+   "aspect_ratio": "16:9",
+   "generate_audio": true
+  }
+ },
+ {
+  "beat": "03-01",
+  "dur": 7,
+  "refs": [
+   "ASHA_full",
+   "ASHA_face",
+   "NOOR",
+   "PATH",
+   "PROPS"
+  ],
+  "action": "Night on the same dark path. The woman from image 3, a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, turns back already smiling, pulls the string of warm fairy lights from image 5 out of her backpack and clicks the small switch; warm amber light blooms. She loops the lit string around both their shoulders. The woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, lets out a laugh at herself, shoulders dropping. The fairy lights are the only warm light. Camera: medium two-shot at eye level, static.",
+  "model": "bytedance/seedance-2.0/reference-to-video",
+  "body": {
+   "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Night on the same dark path. The woman from image 3, a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, turns back already smiling, pulls the string of warm fairy lights from image 5 out of her backpack and clicks the small switch; warm amber light blooms. She loops the lit string around both their shoulders. The woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, lets out a laugh at herself, shoulders dropping. The fairy lights are the only warm light. Camera: medium two-shot at eye level, static. No text, no logos, no other people. Natural human movement, real weight and breath.",
+   "image_urls": [
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b1b-75f9-8e84-afb1981f0d81/0843b904-0859-4879-8c6b-3111f1eb2cdb.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8933-71a7-bf20-db2645104686/abf060c1-409e-43bb-be59-f4d1bb1018a8.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a5-7aeb-9565-28b99e53acc7/abce2c45-0e86-4ea6-abbf-370d83de2546.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a3-7bdd-9ca7-916377d2d88c/bdb80c3f-04a9-40dd-b8f8-455b170b34ab.jpg"
+   ],
+   "duration": 7,
+   "resolution": "720p",
+   "aspect_ratio": "16:9",
+   "generate_audio": true
+  }
+ },
+ {
+  "beat": "04-01",
+  "dur": 6,
+  "refs": [
+   "ASHA_full",
+   "ASHA_face",
+   "NOOR",
+   "HILL",
+   "PROPS"
+  ],
+  "action": "The open hilltop clearing from image 4 at night. Both women sit close together on a rolled-out grey wool blanket, the lit fairy lights from image 5 wrapped around their shoulders. The woman from image 3, a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, holds up the small black switch box and looks at the woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, who nods. Click: the lights go out, and the sky above fills with countless stars. Camera: wide shot from slightly behind and to the side, static, the sky filling the top two-thirds of the frame.",
+  "model": "bytedance/seedance-2.0/reference-to-video",
+  "body": {
+   "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. The open hilltop clearing from image 4 at night. Both women sit close together on a rolled-out grey wool blanket, the lit fairy lights from image 5 wrapped around their shoulders. The woman from image 3, a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, holds up the small black switch box and looks at the woman from images 1 and 2, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, who nods. Click: the lights go out, and the sky above fills with countless stars. Camera: wide shot from slightly behind and to the side, static, the sky filling the top two-thirds of the frame. No text, no logos, no other people. Natural human movement, real weight and breath.",
+   "image_urls": [
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b1b-75f9-8e84-afb1981f0d81/0843b904-0859-4879-8c6b-3111f1eb2cdb.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8933-71a7-bf20-db2645104686/abf060c1-409e-43bb-be59-f4d1bb1018a8.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a8-7ecd-a637-2e1b6e0137f5/effddefb-3568-40e0-b2a1-030a3cecf51b.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a3-7bdd-9ca7-916377d2d88c/bdb80c3f-04a9-40dd-b8f8-455b170b34ab.jpg"
+   ],
+   "duration": 6,
+   "resolution": "720p",
+   "aspect_ratio": "16:9",
+   "generate_audio": true
+  }
+ },
+ {
+  "beat": "05-01",
+  "dur": 6,
+  "refs": [
+   "ASHA_full",
+   "ASHA_face",
+   "NOOR",
+   "HILL"
+  ],
+  "action": "Night on the hilltop from image 4, no artificial light, only starlight. The two women, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka and a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, lie side by side on a grey wool blanket looking up. The woman in the mustard beanie slides her hand across the blanket and finds her friend's hand; their fingers hold. A single shooting star crosses the sky; both smile up at it. Camera: high top-down view looking straight down at them, very slow rise.",
+  "model": "bytedance/seedance-2.0/reference-to-video",
+  "body": {
+   "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Night on the hilltop from image 4, no artificial light, only starlight. The two women, a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka and a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, dark-grey hiking trousers, with a burgundy hiking backpack and a rolled grey wool blanket, lie side by side on a grey wool blanket looking up. The woman in the mustard beanie slides her hand across the blanket and finds her friend's hand; their fingers hold. A single shooting star crosses the sky; both smile up at it. Camera: high top-down view looking straight down at them, very slow rise. No text, no logos, no other people. Natural human movement, real weight and breath.",
+   "image_urls": [
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b1b-75f9-8e84-afb1981f0d81/0843b904-0859-4879-8c6b-3111f1eb2cdb.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8933-71a7-bf20-db2645104686/abf060c1-409e-43bb-be59-f4d1bb1018a8.jpg",
+    "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a8-7ecd-a637-2e1b6e0137f5/effddefb-3568-40e0-b2a1-030a3cecf51b.jpg"
+   ],
+   "duration": 6,
+   "resolution": "720p",
+   "aspect_ratio": "16:9",
+   "generate_audio": true
+  }
+ }
+]

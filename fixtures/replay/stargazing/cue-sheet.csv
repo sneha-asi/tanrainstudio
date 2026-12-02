@@ -1,0 +1,6 @@
+beat_id,scene,start_s,end_s,type,character,line,audio_file,notes
+01-01,1,0.0,6.0,action,,,,"ambience: dusk birds, footsteps on gravel; music starts low"
+02-01,2,6.0,11.0,action,,,,"torch click-buzz then silence; music drops out"
+03-01,3,11.0,18.0,action,,,,"backpack zip, fairy-light click; music returns warm; Asha's soft laugh"
+04-01,4,18.0,24.0,action,,,,"crickets, wind; switch click; music swells as stars appear"
+05-01,5,24.0,30.0,action,,,,"music resolves; quiet wind"

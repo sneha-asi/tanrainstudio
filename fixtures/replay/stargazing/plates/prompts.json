@@ -1,0 +1,80 @@
+{
+ "plates/characters/ASHA_a.jpg": {
+  "model": "higgsfield-ai/soul/v2/standard",
+  "prompt": "Full-body portrait of a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, standing relaxed facing the camera, face clearly visible, gentle expression. Soft even overcast daylight, plain grey studio backdrop, sharp focus, photoreal, natural skin texture.",
+  "aspect_ratio": "3:4"
+ },
+ "plates/characters/ASHA_b.jpg": {
+  "model": "higgsfield-ai/soul/v2/standard",
+  "prompt": "Waist-up portrait of a late-20s South Asian woman with shoulder-length wavy black hair, a small gold nose stud, a mustard-yellow knit beanie and an oversized olive-green parka, facing the camera, face clearly visible, soft smile. Soft even overcast daylight, plain grey studio backdrop, sharp focus, photoreal, natural skin texture.",
+  "aspect_ratio": "3:4"
+ },
+ "plates/characters/NOOR_a.jpg": {
+  "model": "higgsfield-ai/soul/v2/standard",
+  "prompt": "Full-body portrait of a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, with a burgundy hiking backpack and a rolled grey wool blanket, standing relaxed facing the camera, face clearly visible, easy smile. Soft even overcast daylight, plain grey studio backdrop, sharp focus, photoreal, natural skin texture.",
+  "aspect_ratio": "3:4"
+ },
+ "plates/characters/NOOR_b.jpg": {
+  "model": "higgsfield-ai/soul/v2/standard",
+  "prompt": "Waist-up portrait of a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a cream cable-knit sweater under a navy quilted vest, with a burgundy hiking backpack and a rolled grey wool blanket, facing the camera, face clearly visible, warm half-smile. Soft even overcast daylight, plain grey studio backdrop, sharp focus, photoreal, natural skin texture.",
+  "aspect_ratio": "3:4"
+ },
+ "plates/locations/path_dusk.jpg": {
+  "model": "higgsfield-ai/soul/cinema",
+  "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Empty narrow dirt path climbing a grassy hill at the edge of dark pine woods at dusk, no people.",
+  "aspect_ratio": "16:9"
+ },
+ "plates/locations/hilltop_night.jpg": {
+  "model": "higgsfield-ai/soul/cinema",
+  "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Empty open hilltop clearing at night with short grass, distant dark hills, an immense clear sky full of stars and the faint Milky Way, no people.",
+  "aspect_ratio": "16:9"
+ },
+ "plates/props/torch_lights.jpg": {
+  "model": "higgsfield-ai/soul/cinema",
+  "prompt": "Product-style still life on a dark wooden surface: a small matte-black metal hand torch lying beside a long string of tiny warm-white fairy lights on thin copper wire with a small black battery box and switch, the lights switched on and glowing warm. Soft top light, sharp focus, photoreal.",
+  "aspect_ratio": "16:9"
+ },
+ "plates/characters/ASHA_close.jpg": {
+  "model": "kling-image/v4.0/edit",
+  "prompt": "Re-frame this exact same woman as a head-and-shoulders portrait facing the camera, same face, same mustard-yellow knit beanie, same olive-green parka, same wavy black hair, add a small gold nose stud on her left nostril. Same grey backdrop and soft light.",
+  "image_urls": [
+   "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg"
+  ]
+ },
+ "plates/locations/path_dusk_r2.jpg": {
+  "model": "higgsfield-ai/soul/cinema",
+  "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Empty narrow dirt path climbing a grassy hill at the edge of dark pine woods at dusk, no people. The scene has no artificial lights of any kind: no fairy lights, no lamps, no lanterns, no glow on the ground; the only light is natural sky light.",
+  "aspect_ratio": "16:9"
+ },
+ "plates/locations/hilltop_night_r2.jpg": {
+  "model": "higgsfield-ai/soul/cinema",
+  "prompt": "Cinematic realism, natural film look, 35mm lens, gentle film grain, shallow depth of field, practical light only. Cool blue dusk, true dark night, the only warm light is amber fairy lights against deep indigo. Empty open hilltop clearing at night with short grass, distant dark hills, an immense clear sky full of stars and the faint Milky Way, no people. The scene has no artificial lights of any kind: no fairy lights, no lamps, no lanterns, no glow on the ground; the only light is natural sky light.",
+  "aspect_ratio": "16:9"
+ },
+ "plates/props/torch_r2.jpg": {
+  "model": "higgsfield-ai/soul/cinema",
+  "prompt": "Product-style still life on a dark wooden surface: a small cylindrical matte-black LED hand flashlight about 15 cm long, with a round glass lens at one end and a rubber button on the side, lying beside a long string of tiny warm-white fairy lights on thin copper wire with a small black battery box and switch, the lights switched on and glowing warm. Soft top light, sharp focus, photoreal.",
+  "aspect_ratio": "16:9"
+ },
+ "plates/locations/path_dusk_r3.jpg": {
+  "model": "kling-image/v4.0/edit",
+  "prompt": "Remove every small glowing light from the grass and the path, so the path is lit only by the dusk sky. Keep everything else exactly the same: framing, sky, colours, darkness, grain.",
+  "image_urls": [
+   "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b23-7392-a3f4-ff6418aebed9/ae6d4488-c7d1-493d-ae5c-4a1eb4b42614.jpg"
+  ]
+ },
+ "plates/locations/hilltop_night_r3.jpg": {
+  "model": "kling-image/v4.0/edit",
+  "prompt": "Remove the small orange glowing light at the left on the horizon, so the only light is the starry sky. Keep everything else exactly the same: framing, sky, colours, darkness, grain.",
+  "image_urls": [
+   "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b2f-7121-8964-dc5132700735/06afd6e0-4141-445f-b683-9e38c5fe944d.jpg"
+  ]
+ },
+ "plates/props/torch_r3.jpg": {
+  "model": "kling-image/v4.0/edit",
+  "prompt": "Remove all printed text from the black flashlight body so it is plain matte black. Keep everything else exactly the same.",
+  "image_urls": [
+   "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b5a-7193-a2ed-0017997c247b/d087a210-fcd2-4288-b296-90e06be61bb1.jpg"
+  ]
+ }
+}
