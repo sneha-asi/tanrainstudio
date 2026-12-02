@@ -75,7 +75,7 @@ def test_changed_locked_file_blocks_the_next_step(client, form, settings):
     client.post(f"/api/films/{fid}/run")
     wait_for(client, fid, lambda f: f["current"]["status"] == "needs_approval")
     (settings.films_dir / fid / "brief.md").write_text("tampered")
-    client.post(f"/api/films/{fid}/stops/story/approve", json={})
+    client.post(f"/api/films/{fid}/stops/story/approve", json={"choice": "Brave in the Dark"})
     film = wait_for(client, fid, lambda f: f["current"]["status"] == "needs_user")
     assert "brief.md" in film["state"]["steps"][str(film["current"]["step"])]["note"]
 

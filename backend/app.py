@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.config import REPO, Settings, get_settings
 from backend.orchestrator import Orchestrator
 from backend.registry import BY_ID, STEPS
+from backend import story, web
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -76,8 +77,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/films")
     def create_film(form: dict = Body(...)) -> dict:
-        if not str(form.get("idea", "")).strip():
-            raise HTTPException(422, "the idea is required")
+        from backend.form import BrandForm
+        try:
+            BrandForm.model_validate(form)
+        except Exception as e:
+            raise HTTPException(422, str(e))
         return {"id": orch.create(form)}
 
     @app.get("/api/films/{film_id}")
@@ -111,6 +115,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(409, str(e))
         orch.start(film_id)
         return {"rerun": step.id}
+
+    @app.get("/api/films/{film_id}/stops/{stop}")
+    def stop_view(film_id: str, stop: str) -> dict:
+        ctx = orch.context(store_or_404(film_id))
+        builders = {"story": story.story_stop, **getattr(orch.hooks, "stops", {})}
+        if stop not in builders:
+            raise HTTPException(404, "no such stop")
+        return {"stop": stop, "cost": ctx.state.get("cost", {}), **builders[stop](ctx)}
+
+    @app.post("/api/brand/read")
+    async def brand_read(body: dict = Body(...)) -> dict:
+        url = str(body.get("url", ""))
+        if not url.startswith(("http://", "https://")):
+            raise HTTPException(422, "a website link starting with http(s)://")
+        if settings.run_mode == "replay":
+            raise HTTPException(409, "reading a website is a live-mode step; replay uses the sample brand kit")
+        try:
+            return await web.read_site(url)
+        except Exception as e:
+            raise HTTPException(502, f"couldn't read that site: {e}")
 
     @app.get("/api/films/{film_id}/events")
     async def events(film_id: str, request: Request):
@@ -155,6 +179,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/{rest:path}")
         def spa(rest: str):
+            if rest.startswith("api") or "." in rest.rsplit("/", 1)[-1]:
+                raise HTTPException(404, "not found")
             return FileResponse(dist / "index.html")
 
     return app

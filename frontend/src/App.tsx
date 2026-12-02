@@ -3,6 +3,7 @@ import { api, useFilm, type FilmSummary, type Health } from "./api/client";
 import { Button, Card } from "./components/ui";
 import StudioView from "./studio/StudioView";
 import BrandView from "./brand/BrandView";
+import FilmForm from "./brand/FilmForm";
 
 const providers: { key: keyof Health["configured"]; label: string }[] = [
   { key: "llm", label: "Language model" },
@@ -17,7 +18,7 @@ export default function App() {
   const [filmId, setFilmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"brand" | "studio">("brand");
-  const { film, events } = useFilm(filmId);
+  const { film, events, refresh } = useFilm(filmId);
 
   useEffect(() => {
     api.health().then(setHealth).catch((e) => setError(String(e)));
@@ -50,10 +51,11 @@ export default function App() {
 
       {!filmId && (
         <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <div className="md:col-span-2"><FilmForm onCreated={setFilmId} /></div>
           <Card>
-            <h2 className="font-medium">Films</h2>
+            <h2 className="font-medium">Your films</h2>
             <div className="mt-3 flex gap-2">
-              <Button onClick={startSample}>Run the sample film (replay)</Button>
+              <Button kind="ghost" onClick={startSample}>Quick start: sample film (replay)</Button>
             </div>
             <ul className="mt-4 space-y-1 text-sm">
               {films.map((f) => (
@@ -94,7 +96,7 @@ export default function App() {
               </button>
             ))}
           </nav>
-          {view === "studio" ? <StudioView film={film} events={events} /> : <BrandView film={film} />}
+          {view === "studio" ? <StudioView film={film} events={events} /> : <BrandView film={film} refresh={refresh} />}
         </div>
       )}
     </main>
