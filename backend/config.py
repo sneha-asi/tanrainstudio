@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     budget_overrun_pause: float = 1.25       # pause when spend reaches approved estimate x this
     fee_multiplier: float = 1.10             # bill = credits used x this (docs/pricing.md)
     max_attempts_per_shot: int = 3
+    replay_delay: float = 0.35              # seconds per replayed step, so progress is visible; 0 in tests
 
     def public(self) -> dict:
         """What the browser may see: modes and which providers are configured, never values."""

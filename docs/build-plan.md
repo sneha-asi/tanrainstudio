@@ -21,7 +21,7 @@ How the harness gets coded: in what order, what each milestone delivers, how we 
 | # | Milestone | Delivers | Done when | Keys needed | Status |
 |---|---|---|---|---|---|
 | **M0** | Foundations | `backend/` (FastAPI) and `frontend/` (React + Vite + Tailwind) scaffolds; `config.py`, `.env.example`; CI running pytest and Vitest; the test run exported to `fixtures/replay/stargazing/` (clips re-encoded small) | `make dev` starts both; CI green; replay fixtures load | — | **Done** |
-| **M1** | Engine skeleton | `store`, `state.json`, `registry` (32 steps as data), `events` + SSE, `orchestrator` with gates, locks and resume; replay adapter; **studio view** listing the steps with live status | A replay run moves every step waiting → locked on screen, survives a restart | — | To do |
+| **M1** | Engine skeleton | `store`, `state.json`, `registry` (32 steps as data), `events` + SSE, `orchestrator` with gates, locks and resume; replay adapter; **studio view** listing the steps with live status | A replay run moves every step waiting → locked on screen, survives a restart | — | **Done** |
 | **M2** | Form and story | **Brand form** (2 required fields + every option with its default); website reader; LLM provider interface (OpenAI, Anthropic switch); skills loader; steps 1–6 (replay starts from the sample brand form `fixtures/replay/stargazing/brand/form.json`); the **story stop** (concept cards, script, approve / ask for changes); decision log | A one-liner and a website produce 3 concepts and a script; the pick is logged as the brand's; Socratic mode returns only questions | `OPENAI_API_KEY` | To do |
 | **M3** | Look | Steps 10–13: moodboard looks, style prefix (with check M11), storyboard stills; colour targets; the **moodboard** and **storyboard stops** | Two looks and a storyboard show in the app; approving locks the style prefix | — (replay images) | To do |
 | **M4** | Characters and checks | Steps 14–20: character, wardrobe, acting, product, reference images (brand photos through Higgsfield's file upload); **check engine** (parses the check tables; CODE items wrap the tested tools; VISION and TEXT through the LLM); plate repairs through shot-doctor | The wrong-face, stray-text and early-light fixtures fail exactly the right checks, and the repair chosen matches the repair library | — | To do |
@@ -56,6 +56,7 @@ One line per milestone, added in the milestone's last commit.
 | Milestone | Date | Last commit | What was built | Tests |
 |---|---|---|---|---|
 | M0 | 2 Dec 2026 | initial import | Backend (FastAPI, settings, replay routes), frontend (React shell), replay fixtures, Makefile, CI | Backend 4/4, frontend 2/2, build passes |
+| M1 | 2 Dec 2026 | this commit | store (atomic writes, JSONL, file-by-file locks), events + SSE, registry (steps 1–30 as data), orchestrator (gates, lock check, approvals, resume), replay adapter; studio view with step list and live log | Backend 12/12, frontend 2/2, build passes |
 
 ## Order inside each milestone
 
