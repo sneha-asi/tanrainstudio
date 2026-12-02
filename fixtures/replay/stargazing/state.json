@@ -1,0 +1,112 @@
+{
+ "film": "stargazing-friends",
+ "mode": "assisted",
+ "locks": {
+  "script.md": "sha256:afbf024af8fc72aff2862d80ff273a0bff68b43bd323ea630a4cd1818b983a78",
+  "line-timing.md": "sha256:e38e58040f933e4dff81d02b7f5f278dd22a8a104e62524e2c3ca6ff632c784d",
+  "cue-sheet.csv": "sha256:fcceaca6e606899d916fb3e74e89f5145f36372fdb8fbaf133d2a733e1085c4b",
+  "premise.md": "sha256:74443b5f75c5400394aed0cfc154eae6a36ef2315368aef4eb1675db21d42d18",
+  "brief.md": "sha256:8d0b9e9be1a741f8c14d2c96841beb294ff765a96a6720b6d4421bd80964e2ec",
+  "locked.json": "sha256:f024fccf08c4dcf71add115394080209e9015777a3c1ae0f297d45387c94939d"
+ },
+ "steps": {
+  "1": {
+   "status": "locked"
+  },
+  "3": {
+   "status": "locked"
+  },
+  "4": {
+   "status": "locked"
+  },
+  "5": {
+   "status": "locked"
+  },
+  "6": {
+   "status": "locked"
+  },
+  "9": {
+   "status": "locked"
+  },
+  "2": {
+   "status": "skipped",
+   "note": "light research: personal film"
+  },
+  "7": {
+   "status": "skipped",
+   "note": "wordless"
+  },
+  "8": {
+   "status": "deferred",
+   "note": "ambience from Seedance audio; final sound at 29"
+  },
+  "10": {
+   "status": "locked"
+  },
+  "11": {
+   "status": "locked"
+  },
+  "12": {
+   "status": "locked"
+  },
+  "13": {
+   "status": "locked"
+  },
+  "14": {
+   "status": "locked"
+  },
+  "15": {
+   "status": "locked"
+  },
+  "16": {
+   "status": "locked"
+  },
+  "17": {
+   "status": "skipped",
+   "note": "no product"
+  },
+  "18": {
+   "status": "locked"
+  },
+  "19": {
+   "status": "locked"
+  },
+  "20": {
+   "status": "locked"
+  },
+  "21": {
+   "status": "locked"
+  },
+  "22": {
+   "status": "locked"
+  },
+  "23": {
+   "status": "locked"
+  },
+  "24": {
+   "status": "locked"
+  },
+  "25": {
+   "status": "locked"
+  },
+  "26": {
+   "status": "locked"
+  },
+  "27": {
+   "status": "stopped",
+   "done": [
+    "01-01",
+    "02-01",
+    "03-01",
+    "04-01"
+   ],
+   "blocked": {
+    "05-01": "provider copyright filter"
+   },
+   "note": "test ended by the person"
+  }
+ },
+ "credits": {
+  "used_usd": 4.5
+ }
+}

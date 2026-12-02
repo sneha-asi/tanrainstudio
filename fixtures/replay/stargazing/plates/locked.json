@@ -1,0 +1,38 @@
+{
+ "ASHA_full": {
+  "file": "characters/ASHA_a.jpg",
+  "url": "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8964-7b65-9f65-9dcc264acda6/290d4568-6b86-46f5-8a65-43b1534c9ace.jpg",
+  "sha256": "0d4e8709ff31c9976620b6a8b11ecd7d36dde54644897175f76554138369cca6",
+  "status": "locked"
+ },
+ "ASHA_face": {
+  "file": "characters/ASHA_close.jpg",
+  "url": "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363d-7b1b-75f9-8e84-afb1981f0d81/0843b904-0859-4879-8c6b-3111f1eb2cdb.jpg",
+  "sha256": "68afa138639561ee8d19e74119f4acb65451f7c6bc0a15f647f8153f79e4dc22",
+  "status": "locked"
+ },
+ "NOOR": {
+  "file": "characters/NOOR_b.jpg",
+  "url": "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363c-8933-71a7-bf20-db2645104686/abf060c1-409e-43bb-be59-f4d1bb1018a8.jpg",
+  "sha256": "f46e451397e610a89afb8d6d0d1e1981267c0875a4191c21ddf12fc6bafad86a",
+  "status": "locked"
+ },
+ "PATH": {
+  "file": "locations/path_dusk_r3.jpg",
+  "url": "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a5-7aeb-9565-28b99e53acc7/abce2c45-0e86-4ea6-abbf-370d83de2546.jpg",
+  "sha256": "0d9fb55829e77cfa9ee79d1a048bdba40b1355b3b2941310d9442788ae1ca4df",
+  "status": "locked"
+ },
+ "HILL": {
+  "file": "locations/hilltop_night_r3.jpg",
+  "url": "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a8-7ecd-a637-2e1b6e0137f5/effddefb-3568-40e0-b2a1-030a3cecf51b.jpg",
+  "sha256": "90e1fbbd7b6fb84a20985031074d1840901829fb393a27e085de2c3a20c4f24f",
+  "status": "locked"
+ },
+ "PROPS": {
+  "file": "props/torch_r3.jpg",
+  "url": "https://d3u0tzju9qaucj.cloudfront.net/ffbbeb63-5418-4fb2-b356-658935641729/01a2363f-d1a3-7bdd-9ca7-916377d2d88c/bdb80c3f-04a9-40dd-b8f8-455b170b34ab.jpg",
+  "sha256": "cb27a5ff2bfa05cf0b95c59903c2a5e966cf7e69410b7f4b1f5b9eea0704de10",
+  "status": "locked"
+ }
+}
