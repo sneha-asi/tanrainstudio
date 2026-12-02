@@ -123,6 +123,24 @@ def recorded_shot_verdicts(ctx: Context, beat: str) -> list[dict]:
     return out
 
 
+async def produce(ctx: Context, p: dict, a: int) -> tuple[str, str]:
+    """Replay: the recorded clip or the recorded refusal. Live: Higgsfield."""
+    if not ctx.replay:
+        from backend import live_media
+        return await live_media.produce_shot(ctx, p, a)
+    beat = p["beat"]
+    await ctx.fake.wait(2)
+    if beat in RECORDED_BLOCKS:
+        return "blocked", RECORDED_BLOCKS[beat]
+    src = sorted(ctx.fake.path("clips").glob(f"{beat}_t*.mp4"))[-1]
+    dest = ctx.store.path(f"clips/{beat}_a{a}.mp4")
+    ctx.store.append_jsonl("jobs.jsonl", {"job_id": f"replay-{beat}-a{a}", "beat": beat, "attempt": a, "model": p.get("model"),
+                                          "idempotency_key": f"{ctx.store.id}:27:{beat}:{a}", "time": now()})
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dest)
+    return "clip", str(dest)
+
+
 async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.Lock) -> None:
     beat = p["beat"]
     shots = ctx.state["steps"]["27"].setdefault("shots", {})
@@ -147,23 +165,17 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
             sh["status"] = "running"
             ctx.save()
             ctx.publish("shot", beat=beat, status="running", attempt=a)
-            await ctx.fake.wait(2)
-            if beat in RECORDED_BLOCKS:
-                v = shot_verdict(ctx, beat, a, "GEN", False, RECORDED_BLOCKS[beat], method="CODE", source="recorded run")
+            kind, out = await produce(ctx, p, a)
+            if kind == "blocked":
+                v = shot_verdict(ctx, beat, a, "GEN", False, out, method="CODE", source="recorded run" if ctx.replay else "provider")
                 plan = repair.plan([v], a, ctx.settings.skills_dir, "shot")
                 rec = {"step": 27, "target": beat, "attempt": a, **plan}
                 ctx.store.append_jsonl("checks/repairs.jsonl", rec)
                 ctx.publish("repair", **rec)
-                # replay has no further recorded attempt for this shot: it goes to the person
-                sh.update(status="needs_user", reason=f"{RECORDED_BLOCKS[beat]}; next repair would be {plan['repair']}")
+                # automatic re-prompting of a refused shot isn't built yet: it goes to the person
+                sh.update(status="needs_user", reason=f"{out}; next repair would be {plan['repair']}")
                 return
-            src = sorted(ctx.fake.path("clips").glob(f"{beat}_t*.mp4"))[-1]
             dest = f"clips/{beat}_a{a}.mp4"
-            job = {"job_id": f"replay-{beat}-a{a}", "beat": beat, "attempt": a, "model": p.get("model"),
-                   "idempotency_key": f"{ctx.store.id}:27:{beat}:{a}", "time": now()}
-            ctx.store.append_jsonl("jobs.jsonl", job)
-            ctx.store.path(dest).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, ctx.store.path(dest))
             async with lock:
                 c["used"] = round(c["used"] + price, 4)
                 ctx.store.append_jsonl("credits.jsonl", {"step": 27, "beat": beat, "attempt": a, "usd": price, "time": now()})
@@ -179,7 +191,7 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
             ok2 = info["duration"] >= need - 0.05
             fails += [] if ok2 else ["G2"]
             shot_verdict(ctx, beat, a, "G2", ok2, f"{info['duration']:.2f} s for a {need:.1f} s slot", value=info["duration"])
-            for cid, passed, sev, note in recorded_shot_verdicts(ctx, beat):
+            for cid, passed, sev, note in (recorded_shot_verdicts(ctx, beat) if ctx.replay else []):
                 shot_verdict(ctx, beat, a, cid, passed, note, sev=sev, method="VISION", source="recorded run")
                 if passed is False and sev == "BLOCK":
                     fails.append(cid)
@@ -188,7 +200,7 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
             if target:
                 mid = media.frame(ctx.store.path(dest), info["duration"] / 2, ctx.store.path(f"checks/frames/{beat}_a{a}.jpg"))
                 de = delta_e(mean_lab(mid), target)
-                if beat in RECORDED_COLOUR:
+                if ctx.replay and beat in RECORDED_COLOUR:
                     shot_verdict(ctx, beat, a, "G19", False, f"{RECORDED_COLOUR[beat][1]}; measured here ΔE {de}", sev="WARN", value=de, source="recorded run")
                     plan = repair.plan([{"check_id": "G19", "note": "colour"}], 1, ctx.settings.skills_dir, "shot")
                     rec = {"step": 27, "target": beat, "attempt": a, **plan}
@@ -214,9 +226,6 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
 
 @step_executor(27)
 async def generate(step: Step, ctx: Context) -> str | None:
-    if not ctx.replay:
-        from backend import live_media
-        return await live_media.generate(step, ctx)
     if not ctx.state["cost"].get("approved"):
         raise NeedsUser("the cost stop hasn't been approved")
     prompts = ctx.store.read_json("shotlist/prompts.json", [])

@@ -38,6 +38,9 @@ def inputs_text(step: Step, ctx: Context) -> list[dict]:
 
 
 async def run(step: Step, ctx: Context) -> str | None:
+    if step.kind == "image":
+        from backend import live_media
+        return await live_media.images(step, ctx)
     if step.kind not in {"llm", "web"}:
         raise NeedsUser(f"live {step.kind} steps need their provider key; see the README")
     want = [o for o in step.outputs if not o.endswith("/")]
