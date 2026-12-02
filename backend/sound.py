@@ -97,7 +97,7 @@ def mix(p: dict, audio_dir: Path, cut_times: dict[str, float], total: float, out
         if music_labels:
             filters += [
                 f"[{i}:a]asplit[dialogue][detector]",
-                f"{''.join(music_labels)}amix=inputs={len(music_labels)}:normalize=0,apad[bed]",
+                f"{''.join(music_labels)}amix=inputs={len(music_labels)}:normalize=0,apad=whole_dur={total:.3f}[bed]",
                 "[bed][detector]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=300:level_sc=4[ducked]",
             ]
             labels.extend(["[dialogue]", "[ducked]"])
@@ -107,7 +107,7 @@ def mix(p: dict, audio_dir: Path, cut_times: dict[str, float], total: float, out
         labels.extend(music_labels)
     if not labels:
         raise FileNotFoundError("no sound files to mix")
-    filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0,apad,atrim=0:{total:.3f},"
+    filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0,apad=whole_dur={total:.3f},atrim=0:{total:.3f},"
                    "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[out]")
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
