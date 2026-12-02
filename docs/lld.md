@@ -337,3 +337,14 @@ Two views of the same film ([brand-experience.md](brand-experience.md) is the sp
 | **Output that isn't generic** | Our film beside a one-prompt video for the same brief |
 | **Changes by intent** | Change a character: the preview lists only that character's images and shots, with the cost |
 | **Low learning curve** | Two required fields; plain-language screens; no prompt ever typed by the brand |
+
+## 16. Guardrails and fairness (added in M8)
+
+| Guardrail | Where |
+|---|---|
+| Harmful ideas (impersonation or deepfakes, fake endorsements, harassment, ranking people by a trait, unproven health claims) are refused at the form with a plain reason | `backend/guardrails.py`, `POST /films` |
+| A face upload needs the person's written consent (`face_consent`) | same |
+| Fairness rule in every live prompt: no role, trait or outcome tied to gender, caste, religion, race, region, age or disability; say "unsure" rather than invent | `FAIRNESS_RULE`, `backend/live.py` |
+| Counterfactual test: 8 casts, identical steps, verdicts, repairs, gates, cost and exports | `backend/tests/test_fairness.py` |
+| A shot the provider refuses goes to the brand: retry later or leave it out (its slot goes to the end card) | `POST /films/{id}/shots/{beat}/leave-out` |
+| Changes after approval: preview (what re-runs, cost), then apply; only the changed character's plates and shots re-run | `backend/changes.py`, `/changes/preview`, `/changes/apply` |
