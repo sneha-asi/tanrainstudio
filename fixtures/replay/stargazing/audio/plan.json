@@ -1,0 +1,63 @@
+{
+ "sfx": [
+  {
+   "beat": "01-01",
+   "start": 0.0,
+   "dur": 6.0,
+   "prompt": "dusk birds, footsteps on gravel",
+   "file": "sfx_01-01.mp3"
+  },
+  {
+   "beat": "02-01",
+   "start": 6.0,
+   "dur": 5.0,
+   "prompt": "torch click-buzz then silence",
+   "file": "sfx_02-01.mp3"
+  },
+  {
+   "beat": "03-01",
+   "start": 11.0,
+   "dur": 7.0,
+   "prompt": "backpack zip, fairy-light click, Asha's soft laugh",
+   "file": "sfx_03-01.mp3"
+  },
+  {
+   "beat": "04-01",
+   "start": 18.0,
+   "dur": 6.0,
+   "prompt": "crickets, wind, switch click",
+   "file": "sfx_04-01.mp3"
+  },
+  {
+   "beat": "05-01",
+   "start": 24.0,
+   "dur": 6.0,
+   "prompt": "quiet wind",
+   "file": "sfx_05-01.mp3"
+  }
+ ],
+ "music": [
+  {
+   "start": 0.0,
+   "end": 6.0,
+   "cues": [
+    "music starts low"
+   ],
+   "dur": 6.0,
+   "file": "music_1.mp3",
+   "prompt": "Instrumental music, no vocals, gentle, warm, hopeful; starts low"
+  },
+  {
+   "start": 11.0,
+   "end": 30.0,
+   "cues": [
+    "music returns warm",
+    "music swells as stars appear",
+    "music resolves"
+   ],
+   "dur": 19.0,
+   "file": "music_2.mp3",
+   "prompt": "Instrumental music, no vocals, gentle, warm, hopeful; returns warm, then swells as stars appear, then resolves"
+  }
+ ]
+}

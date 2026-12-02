@@ -71,6 +71,7 @@ Order and gates: [../../docs/pipeline.md](../../docs/pipeline.md).
 |---|---|---|
 | [references/voice-production.md](references/voice-production.md) | Scratch and final voices with ElevenLabs: Beat IDs, file naming, timing fit, using voice prompts | Steps 7 and 28 |
 | [references/radio-cut.md](references/radio-cut.md) | Temp bed, assembly order, the `cue-sheet.csv` format, the asset and licence log | Steps 8 and 9 |
+| [references/elevenlabs-sound.md](references/elevenlabs-sound.md) | ElevenLabs endpoints (verified), the sound plan built from the cue sheet, the free-plan music bed, the mix against real cut times | Steps 7, 8, 28, 29 |
 | [references/final-sound-pass.md](references/final-sound-pass.md) | Layering against picture, loudness targets, stems and delivery | Step 29 |
 | [../tool-stack/references/audio-and-sources.md](../tool-stack/references/audio-and-sources.md) | ElevenLabs and music-source facts and limits | Before using either tool |
 | [../video-making/references/ffmpeg-recipes.md](../video-making/references/ffmpeg-recipes.md) | Loudness measurement and muxing audio to picture | When working with files |
