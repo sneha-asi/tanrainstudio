@@ -328,7 +328,7 @@ async def finish(step: Step, ctx: Context) -> str | None:
     brand_name = str(o.get("brand_name") or "").strip()
     website = str((ctx.store.read_json("form.json", {}).get("brand") or {}).get("website") or "").strip()
     link = urlsplit(website)
-    display_url = f"{link.netloc}{link.path.rstrip('/')}" if link.hostname else ""
+    display_url = f"{link.netloc}{link.path.rstrip('/')}" if link.hostname and link.hostname != "lumen.example" else ""
     total = (max(b for _, b in sl.values()) if sl else 0) + end_card_reserve(ctx)
     plan = ctx.store.read_json("audio/plan.json")
     for ratio in o.get("aspect_ratios", ["16:9"]):
@@ -382,12 +382,10 @@ async def finish(step: Step, ctx: Context) -> str | None:
             dur = max(total - used + absorbed, 2.5)
             sample = ctx.replay and ctx.state.get("replay_film") == "stargazing"
             backdrop = None
-            if sample and o.get("product_display") == "hero":
-                reveal = shots.get("03-01", {}).get("clip")
-                if reveal:
-                    backdrop = media.frame(ctx.store.path(reveal), 4.4, work / f"lights_{rt}.jpg")
-            lines = ([(cta, 76), (brand_name, 30), (display_url, 22), (disc, 18)] if backdrop
-                     else [(brand_name, 76), (cta, 35), (display_url, 25), (disc, 18)])
+            if sample and beats and beats[-1] == "05-01":
+                last, seconds = parts[-1]
+                backdrop = media.frame(last, max(0.0, seconds - 0.12), work / f"stargazing_{rt}.jpg")
+            lines = [(brand_name, 76), (cta, 35), (display_url, 25), (disc, 18)]
             parts.append((media.card(lines, dur, ratio, work / f"endcard_{rt}.mp4", backdrop=backdrop), dur))
             cuts.append(("dissolve", FADE_TO_CARD, "into the end card" + (f"; missing payoff {', '.join(missing)}" if missing else "")))
         starts = media.assemble([(p, d) for p, d in parts], [(k, d) for k, d, _ in cuts], work / f"picture_{rt}.mp4")

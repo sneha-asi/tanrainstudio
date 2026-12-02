@@ -31,9 +31,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(routes[url] ?? {}), { status: 200 })));
 });
 
-test("shows replay mode and opens the video gallery", async () => {
+test("shows the demo context and opens the video gallery", async () => {
   render(<App />);
-  expect(await screen.findByTestId("mode")).toHaveTextContent("Replay (no cost)");
+  expect(await screen.findByText(/uses the recorded Stargazing film/)).toBeInTheDocument();
+  expect(screen.queryByText("Replay (no cost)")).not.toBeInTheDocument();
   expect(screen.queryByText("not connected")).not.toBeInTheDocument();
   expect(screen.getByText("BlinkMoney")).toBeInTheDocument();
   expect(screen.getByText("Akunka")).toBeInTheDocument();

@@ -98,3 +98,5 @@ The merged replay passed the browser flow from brief through exports. F18 measur
 The interactive demo now renders the approved 05-01 storyboard still in its payoff slot and reserves time for the end card. Studio identifies the shot as a storyboard preview. A generated motion version remains a separate live repair.
 
 The revised sample edit plays a continuous retime of the first recorded take across beats 01-01 and 02-01. The torch-out cue remains in the soundtrack. The ending now holds a frame of the same cast from the recorded hilltop clip. The sample shop card names Lumen & Co. and uses the fictional address `lumen.example`.
+
+The shareable cut dissolves the recorded hilltop frame into a dimmed version of the same composition. The only card copy is “Lumen and Co.” and “Light up the little moments.”

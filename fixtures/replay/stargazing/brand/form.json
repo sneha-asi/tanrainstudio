@@ -3,7 +3,7 @@
   "idea": "A film for our fairy lights about the friend who thinks ahead, so you're never left in the dark",
   "brand": {
     "kit": "brand/README.md",
-    "website": "https://lumen.example"
+    "website": null
   },
   "options": {
     "length_s": 30,
@@ -17,7 +17,7 @@
     "story_style": "emotional",
     "tone": "warm",
     "language": "English",
-    "call_to_action": "Light up the little moments",
+    "call_to_action": "Light up the little moments.",
     "cast": "suggest",
     "product_display": "hero",
     "label_readable": false,
@@ -35,6 +35,6 @@
     ],
     "budget_cap_usd": 10,
     "retries_per_shot": 3,
-    "brand_name": "Lumen & Co."
+    "brand_name": "Lumen and Co."
   }
 }

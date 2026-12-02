@@ -6,9 +6,6 @@ import BrandView from "./brand/BrandView";
 import FilmForm from "./brand/FilmForm";
 import FeaturedFilm from "./components/FeaturedFilm";
 import deck from "./assets/tanrain-studio-deck.pdf";
-import moodboard from "./assets/tanrain-moodboard.jpg";
-import characterSheet from "./assets/stargazing-character-sheet.jpg";
-import storyboard from "./assets/stargazing-storyboard.jpg";
 import openingClip from "./assets/stargazing-opening.mp4";
 import lightClip from "./assets/stargazing-light.mp4";
 import hilltopClip from "./assets/stargazing-hilltop.mp4";
@@ -101,10 +98,11 @@ export default function App({ onHome }: { onHome?: () => void }) {
 
       <main className="workspace-main">
         <header className="workspace-top">
-          <div className="breadcrumb"><button className="rail-toggle" aria-controls="workspace-rail" aria-expanded={!railCollapsed}
-            aria-label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"} title={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-            onClick={() => setRailCollapsed(!railCollapsed)}>◫</button><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Examples"}</strong></div>
-          {health && <span className="mode-chip" data-testid="mode"><i />{health.run_mode === "replay" ? "Replay (no cost)" : "Live"}</span>}
+          <div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Examples"}</strong></div>
+          <button className="rail-toggle" aria-controls="workspace-rail" aria-expanded={!railCollapsed}
+            onClick={() => setRailCollapsed(!railCollapsed)}>
+            <span aria-hidden="true">{railCollapsed ? "▸" : "▾"}</span> {railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          </button>
         </header>
         <div className="workspace-body">
           {error && <p role="alert" className="workspace-error">{error}</p>}
@@ -167,21 +165,6 @@ export default function App({ onHome }: { onHome?: () => void }) {
                     <video controls playsInline preload="metadata" aria-label={example.title} src={example.clip} />
                     <div><h2>{example.title}</h2><p>{example.name}</p></div>
                   </article>
-                ))}
-              </div>
-              <h2 className="examples-section-title">Moodboards and storyboards</h2>
-              <div className="examples-grid">
-                {[
-                  { title: "Visual development moodboard", image: moodboard },
-                  { title: "Stargazing character sheets", image: characterSheet },
-                  { title: "Stargazing storyboard", image: storyboard },
-                ].map((asset) => (
-                  <figure className="example-tile example-board" key={asset.title}>
-                    <a href={asset.image} target="_blank" rel="noreferrer" aria-label={`Open ${asset.title}`}>
-                      <img src={asset.image} alt={asset.title} loading="lazy" />
-                    </a>
-                    <figcaption>{asset.title}</figcaption>
-                  </figure>
                 ))}
               </div>
               {health?.run_mode === "replay" && <button className="examples-run" disabled={starting} onClick={startSample}>{starting ? "Opening…" : "Run full demo →"}</button>}

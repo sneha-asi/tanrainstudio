@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 
+from backend import media
 from backend.app import create_app
 from backend.config import REPO, Settings
 from backend.tests.conftest import wait_for
@@ -43,6 +44,13 @@ def export() -> None:
             checkpoints.append({"film": film, "review": None, "events": get(f"{route}/log/events")})
             for rel in {img for stage in checkpoints for img in artwork(stage["review"])}:
                 shutil.copyfile(settings.films_dir / film_id / rel, output / rel.replace("/", "_"))
+            for ratio, target in (
+                ("16x9", output.parent / "stargazing-film.mp4"),
+                ("9x16", output / "stargazing-portrait.mp4"),
+            ):
+                source = settings.films_dir / film_id / "final" / f"film_{ratio}.mp4"
+                media.ff("-i", str(source), "-c:v", "libx264", "-crf", "24",
+                         "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(target))
             data = {"form": form, "steps": get("/steps"), "checkpoints": checkpoints}
             (output / "checkpoints.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
 
