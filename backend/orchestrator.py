@@ -12,7 +12,7 @@ import re
 import secrets
 from pathlib import Path
 
-from backend import executors, story  # noqa: F401  (story registers its executors)
+from backend import executors, production, story  # noqa: F401  (they register their executors)
 from backend.adapters.fake import FakeAdapter
 from backend.config import Settings
 from backend.events import EventBus, bus as default_bus

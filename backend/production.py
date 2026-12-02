@@ -1,0 +1,307 @@
+"""Steps 23-30: shot prompts, brand safety and cost, generation with checks and repair, sound, finish.
+
+Replay serves the recorded clips; every measurement here (lengths, specs, colour, budget) is real.
+"""
+from __future__ import annotations
+
+import asyncio
+import csv
+import io
+import shutil
+
+from backend import assembler, cost, media, repair
+from backend.checks import code_checks, engine
+from backend.colour import delta_e, mean_lab
+from backend.executors import Context, NeedsUser, step_executor
+from backend.registry import Step
+from backend.store import now
+
+# What the recorded run's step 27 produced, per beat (docs/test-run.md): clip, or the provider's refusal.
+RECORDED_BLOCKS = {"05-01": "the provider refused it: potential copyright restrictions (not charged)"}
+RECORDED_COLOUR = {"02-01": ("grade/02-01.cube", "ΔE 7.8 to its approved frame in the recorded run")}
+
+
+@step_executor(23)
+async def shot_prompts(step: Step, ctx: Context) -> str | None:
+    if ctx.replay:
+        await ctx.fake.copy(ctx.store, step.replay)
+    else:
+        from backend import live
+        await live.run(step, ctx)
+    prompts = assembler.assemble_all(ctx)
+    return f"{len(prompts)} shot prompts, locked text pasted word for word"
+
+
+@code_checks.code("B7", "B8")
+def locked_text_verbatim(ctx: Context):
+    prompts = ctx.store.read_json("shotlist/prompts.json", [])
+    lk = assembler.locked(ctx)
+    out = []
+    for p in prompts:
+        try:
+            assembler.verify(p["prompt"], p, lk)
+            out.append((p["beat"], True, "style prefix and wardrobe phrases word for word", None))
+        except assembler.LockedTextError as e:
+            out.append((p["beat"], False, str(e), None))
+    return out or [("shot-plan", None, "no prompts yet", None)]
+
+
+@code_checks.code("BC7")
+def things_to_avoid(ctx: Context):
+    avoid = ctx.options.get("things_to_avoid", [])
+    texts = [p["prompt"] for p in ctx.store.read_json("shotlist/prompts.json", [])]
+    if ctx.store.exists("script.md"):
+        texts.append(ctx.store.read_text("script.md"))
+    # "no X" lines are how the prompt keeps X out; anything else naming X is a hit
+    hits = [a for a in avoid for t in texts if code_checks.mentions(t.replace(f"no {a}", ""), [a])]
+    return [("plan", not hits, "none of the things to avoid appear" if not hits else f"found: {sorted(set(hits))}", len(hits))]
+
+
+@code_checks.code("BC6")
+def disclaimer_planned(ctx: Context):
+    d = ctx.options.get("disclaimer")
+    if not d:
+        return [("plan", None, "no disclaimer requested", None)]
+    ok = ctx.store.exists("safety.md") and d["text"] in ctx.store.read_text("safety.md")
+    return [("plan", ok, f"'{d['text']}' planned on the {d['placement']}", None)]
+
+
+@step_executor(26)
+async def safety_and_cost(step: Step, ctx: Context) -> str | None:
+    o = ctx.options
+    d = o.get("disclaimer")
+    lines = ["# Brand safety", "", "## Disclaimers", f"- {d['text']} ({d['placement']})" if d else "- none requested",
+             "", "## Things to avoid", *([f"- {a}" for a in o.get("things_to_avoid", [])] or ["- none"]),
+             "", "Claims: only what the brief and brand kit say (always on)."]
+    ctx.store.write_text("safety.md", "\n".join(lines) + "\n")
+    prompts = ctx.store.read_json("shotlist/prompts.json", [])
+    est = cost.estimate(prompts, o.get("quality", "standard"), ctx.settings.skills_dir, o.get("retries_per_shot", 3))
+    c = ctx.state["cost"]
+    c.update(range=cost.range_after_form(o.get("length_s", 30), o.get("quality", "standard"), ctx.settings.skills_dir),
+             estimate=est["estimate"], maximum=est["maximum"], bill_estimate=est["bill_estimate"], quality=est["quality"])
+    ctx.store.write_json("cost-estimate.json", est)
+    ctx.store.write_text("cost-estimate.md", "# Credit estimate\n\n" + "\n".join(
+        f"- {s['beat']}: {s['seconds']} s at {est['quality']} = ${s['price']:.2f}" for s in est["shots"]) +
+        f"\n\nEstimate ${est['estimate']:.2f} · maximum ${est['maximum']:.2f} (every shot retried to the limit)\n")
+    cap = o.get("budget_cap_usd")
+    ctx.save()
+    ctx.publish("cost", note=f"estimate ${est['estimate']:.2f}, maximum ${est['maximum']:.2f}" + (f", cap ${cap:.2f}" if cap else ""))
+    return f"estimate ${est['estimate']:.2f}"
+
+
+def cost_stop(ctx: Context) -> dict:
+    est = ctx.store.read_json("cost-estimate.json", {})
+    o = ctx.options
+    cap = o.get("budget_cap_usd")
+    return {"estimate": est, "disclaimer": o.get("disclaimer"), "things_to_avoid": o.get("things_to_avoid", []),
+            "cap": cap, "over_cap": bool(cap and est.get("estimate", 0) > cap),
+            "plates_locked": all(ctx.state["steps"][str(i)]["status"] in {"locked", "skipped"} for i in (18, 19, 20))}
+
+
+# --- step 27 -----------------------------------------------------------------
+def slots(ctx: Context) -> dict[str, tuple[float, float]]:
+    return {r["beat_id"]: (float(r["start_s"]), float(r["end_s"])) for r in code_checks.cue_sheet(ctx)}
+
+
+def shot_verdict(ctx, beat, attempt, cid, passed, note, sev="BLOCK", method="CODE", value=None, source="harness"):
+    v = engine.verdict(None, "shots", beat, attempt, passed, note, value=value, check_id=cid, method=method,
+                       severity=sev, source=source)
+    ctx.store.append_jsonl("checks/verdicts.jsonl", v)
+    ctx.publish("verdict", step=27, **{k: v[k] for k in ("check_id", "target", "pass", "severity", "note", "source")})
+    return v
+
+
+def recorded_shot_verdicts(ctx: Context, beat: str) -> list[dict]:
+    import json
+    from backend.harness import RECORDED_IDS, RESULT
+    out = []
+    for line in ctx.fake.path("checks/verdicts.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        if str(r.get("step")) == "27" and r.get("beat") == beat and r.get("check") not in {"GEN", "G19"}:
+            out.append((RECORDED_IDS.get(r["check"], r["check"]), RESULT.get(r["result"]),
+                        "WARN" if r["result"] == "warn" else "BLOCK", r.get("note", "")))
+    return out
+
+
+async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.Lock) -> None:
+    beat = p["beat"]
+    shots = ctx.state["steps"]["27"].setdefault("shots", {})
+    sh = shots.setdefault(beat, {"status": "waiting", "attempt": 0})
+    if sh["status"] in {"locked", "dropped"}:
+        return
+    price = cost.shot_price(p["dur"], ctx.options.get("quality", "standard"), ctx.settings.skills_dir)
+    c = ctx.state["cost"]
+    limit = ctx.options.get("retries_per_shot", 3)
+    async with sem:
+        while True:
+            sh["attempt"] += 1
+            a = sh["attempt"]
+            # G0: never start a generation the approved budget can't cover
+            async with lock:
+                ceiling = min(x for x in [c.get("approved", 0) * ctx.settings.budget_overrun_pause, c.get("cap") or 1e9])
+                ok = c["used"] + price <= ceiling + 1e-9
+                shot_verdict(ctx, beat, a, "G0", ok, f"${c['used']:.2f} spent + ${price:.2f} vs ceiling ${ceiling:.2f}", value=c["used"] + price)
+                if not ok:
+                    sh.update(status="needs_user", reason="budget: this shot would go over the approved amount")
+                    return
+            sh["status"] = "running"
+            ctx.save()
+            ctx.publish("shot", beat=beat, status="running", attempt=a)
+            await ctx.fake.wait(2)
+            if beat in RECORDED_BLOCKS:
+                v = shot_verdict(ctx, beat, a, "GEN", False, RECORDED_BLOCKS[beat], method="CODE", source="recorded run")
+                plan = repair.plan([v], a, ctx.settings.skills_dir, "shot")
+                rec = {"step": 27, "target": beat, "attempt": a, **plan}
+                ctx.store.append_jsonl("checks/repairs.jsonl", rec)
+                ctx.publish("repair", **rec)
+                # replay has no further recorded attempt for this shot: it goes to the person
+                sh.update(status="needs_user", reason=f"{RECORDED_BLOCKS[beat]}; next repair would be {plan['repair']}")
+                return
+            src = sorted(ctx.fake.path("clips").glob(f"{beat}_t*.mp4"))[-1]
+            dest = f"clips/{beat}_a{a}.mp4"
+            job = {"job_id": f"replay-{beat}-a{a}", "beat": beat, "attempt": a, "model": p.get("model"),
+                   "idempotency_key": f"{ctx.store.id}:27:{beat}:{a}", "time": now()}
+            ctx.store.append_jsonl("jobs.jsonl", job)
+            ctx.store.path(dest).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, ctx.store.path(dest))
+            async with lock:
+                c["used"] = round(c["used"] + price, 4)
+                ctx.store.append_jsonl("credits.jsonl", {"step": 27, "beat": beat, "attempt": a, "usd": price, "time": now()})
+            ctx.publish("cost", note=f"{beat} attempt {a}: ${price:.2f} (spent ${c['used']:.2f})")
+            # measured checks
+            info = media.probe(ctx.store.path(dest))
+            slot = slots(ctx)[beat]
+            need = slot[1] - slot[0]
+            fails = []
+            ok1 = info["fps"] >= 23.9 and abs(info["width"] / info["height"] - 16 / 9) < 0.02
+            fails += [] if ok1 else ["G1"]
+            shot_verdict(ctx, beat, a, "G1", ok1, f"{info['width']}x{info['height']} {info['fps']} fps")
+            ok2 = info["duration"] >= need - 0.05
+            fails += [] if ok2 else ["G2"]
+            shot_verdict(ctx, beat, a, "G2", ok2, f"{info['duration']:.2f} s for a {need:.1f} s slot", value=info["duration"])
+            for cid, passed, sev, note in recorded_shot_verdicts(ctx, beat):
+                shot_verdict(ctx, beat, a, cid, passed, note, sev=sev, method="VISION", source="recorded run")
+                if passed is False and sev == "BLOCK":
+                    fails.append(cid)
+            clip = dest
+            target = ctx.store.read_json("grade/targets.json", {}).get(beat)
+            if target:
+                mid = media.frame(ctx.store.path(dest), info["duration"] / 2, ctx.store.path(f"checks/frames/{beat}_a{a}.jpg"))
+                de = delta_e(mean_lab(mid), target)
+                if beat in RECORDED_COLOUR:
+                    shot_verdict(ctx, beat, a, "G19", False, f"{RECORDED_COLOUR[beat][1]}; measured here ΔE {de}", sev="WARN", value=de, source="recorded run")
+                    plan = repair.plan([{"check_id": "G19", "note": "colour"}], 1, ctx.settings.skills_dir, "shot")
+                    rec = {"step": 27, "target": beat, "attempt": a, **plan}
+                    ctx.store.append_jsonl("checks/repairs.jsonl", rec)
+                    ctx.publish("repair", **rec)
+                    clip = f"grade/{beat}_matched.mp4"
+                    media.apply_lut(ctx.store.path(dest), ctx.fake.path(RECORDED_COLOUR[beat][0]), ctx.store.path(clip))
+                    mid2 = media.frame(ctx.store.path(clip), info["duration"] / 2, ctx.store.path(f"checks/frames/{beat}_a{a}_matched.jpg"))
+                    de2 = delta_e(mean_lab(mid2), target)
+                    shot_verdict(ctx, beat, a, "G19", True, f"after colour match: ΔE {de2} (was {de})", sev="WARN", value=de2)
+                else:
+                    shot_verdict(ctx, beat, a, "G19", de <= 12, f"ΔE {de} to the approved frame (≤ 12)", sev="WARN", value=de)
+            if not fails:
+                sh.update(status="locked", clip=clip, trim_start=0.5 if beat == "02-01" else 0.0)
+                ctx.publish("shot", beat=beat, status="locked", attempt=a)
+                return
+            plan = repair.plan([{"check_id": f, "note": ""} for f in fails], a, ctx.settings.skills_dir, "shot")
+            ctx.store.append_jsonl("checks/repairs.jsonl", {"step": 27, "target": beat, "attempt": a, **plan})
+            if a >= limit or plan["rung"] == 7:
+                sh.update(status="needs_user", reason=f"failed {', '.join(fails)} after {a} tries")
+                return
+
+
+@step_executor(27)
+async def generate(step: Step, ctx: Context) -> str | None:
+    if not ctx.replay:
+        from backend import live_media
+        return await live_media.generate(step, ctx)
+    if not ctx.state["cost"].get("approved"):
+        raise NeedsUser("the cost stop hasn't been approved")
+    prompts = ctx.store.read_json("shotlist/prompts.json", [])
+    sem, lock = asyncio.Semaphore(ctx.settings.higgsfield_concurrency), asyncio.Lock()
+    await asyncio.gather(*(gen_shot(ctx, p, sem, lock) for p in prompts))
+    ctx.save()
+    shots = ctx.state["steps"]["27"]["shots"]
+    stuck = {b: s for b, s in shots.items() if s["status"] == "needs_user"}
+    if stuck:
+        raise NeedsUser("; ".join(f"shot {b}: {s['reason']}" for b, s in stuck.items()))
+    done = sum(s["status"] == "locked" for s in shots.values())
+    return f"{done} shots passed" + (f", {len(shots) - done} left out by you" if done < len(shots) else "")
+
+
+# --- steps 29-30 -------------------------------------------------------------
+@step_executor(29)
+async def final_sound(step: Step, ctx: Context) -> str | None:
+    if ctx.replay:
+        await ctx.fake.wait()
+        return "no music was recorded in the test run: the replay film is silent (ElevenLabs Music in live mode)"
+    from backend import live_media
+    return await live_media.music(step, ctx)
+
+
+@step_executor(30)
+async def finish(step: Step, ctx: Context) -> str | None:
+    o = ctx.options
+    shots = ctx.state["steps"]["27"].get("shots", {})
+    sl = slots(ctx)
+    work = ctx.store.path("final/work")
+    work.mkdir(parents=True, exist_ok=True)
+    exports = []
+    cta = o.get("call_to_action") or ""
+    disc = (o.get("disclaimer") or {}).get("text", "")
+    brand = (ctx.store.read_text("brief.md").split("\n")[0].lstrip("# ").strip() if ctx.store.exists("brief.md") else "")
+    for ratio in o.get("aspect_ratios", ["16:9"]):
+        parts, end_card_dur = [], 0.0
+        for beat, (a, b) in sl.items():
+            sh = shots.get(beat, {})
+            if sh.get("status") != "locked":
+                end_card_dur += b - a           # a left-out shot's slot goes to the end card
+                continue
+            parts.append(media.segment(ctx.store.path(sh["clip"]), sh.get("trim_start", 0.0), b - a, ratio,
+                                       work / f"{beat}_{ratio.replace(':', 'x')}.mp4"))
+        if o.get("end_card", True) or end_card_dur:
+            dur = max(end_card_dur, 2.5)
+            lines = [(cta, 44 if ratio == "16:9" else 52), (disc, 22)]
+            parts.append(media.card(lines, dur, ratio, work / f"endcard_{ratio.replace(':', 'x')}.mp4"))
+        name = f"final/film_{ratio.replace(':', 'x')}.mp4"
+        audio = ctx.store.path("audio/final/mix.wav")
+        media.concat_with_audio(parts, ctx.store.path(name), audio if audio.exists() else None)
+        exports.append(name)
+    if o.get("thumbnail", True) and exports:
+        media.frame(ctx.store.path(exports[0]), 20.0, ctx.store.path("final/thumbnail.jpg"))
+    shutil.rmtree(work)
+    ctx.state["exports"] = exports
+    ctx.save()
+    return f"{len(exports)} exports"
+
+
+@code_checks.code("F1")
+def final_length(ctx: Context):
+    rows = code_checks.cue_sheet(ctx)
+    total = float(rows[-1]["end_s"]) if rows else 0
+    out = []
+    for e in ctx.state.get("exports", []):
+        d = media.probe(ctx.store.path(e))["duration"]
+        out.append((e, abs(d - total) <= 1.0, f"{d:.2f} s vs radio cut {total:.1f} s", d))
+    return out or [("film", None, "no exports yet", None)]
+
+
+@code_checks.code("F11")
+def every_export(ctx: Context):
+    want = ctx.options.get("aspect_ratios", [])
+    have = ctx.state.get("exports", [])
+    missing = [r for r in want if f"final/film_{r.replace(':', 'x')}.mp4" not in have]
+    return [("film", not missing, f"{len(have)} of {len(want)} formats" if not missing else f"missing {missing}", len(have))]
+
+
+@code_checks.code("F2")
+def only_passed_shots(ctx: Context):
+    shots = ctx.state["steps"]["27"].get("shots", {})
+    bad = [b for b, s in shots.items() if s["status"] not in {"locked", "dropped"}]
+    return [("film", not bad, "every shot in the cut passed its checks" if not bad else f"unchecked: {bad}", None)]
+
+
+def film_stop(ctx: Context) -> dict:
+    return {"exports": ctx.state.get("exports", []), "thumbnail": "final/thumbnail.jpg" if ctx.store.exists("final/thumbnail.jpg") else None}

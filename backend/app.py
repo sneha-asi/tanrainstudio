@@ -19,7 +19,8 @@ from backend import story, web
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    orch = Orchestrator(settings)
+    from backend.harness import Hooks
+    orch = Orchestrator(settings, hooks=Hooks())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -135,6 +136,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return await web.read_site(url)
         except Exception as e:
             raise HTTPException(502, f"couldn't read that site: {e}")
+
+    @app.post("/api/films/{film_id}/shots/{beat}/leave-out")
+    async def leave_out(film_id: str, beat: str) -> dict:
+        """The brand's call when a shot can't be made: leave it out; its slot goes to the end card."""
+        store = store_or_404(film_id)
+        ctx = orch.context(store)
+        st27 = ctx.state["steps"]["27"]
+        sh = st27.get("shots", {}).get(beat)
+        if not sh or sh["status"] != "needs_user":
+            raise HTTPException(409, "that shot isn't waiting for you")
+        sh["status"] = "dropped"
+        st27["status"] = "waiting"
+        ctx.save()
+        store.append_jsonl("decision-log.jsonl", {"step": 27, "decision": f"leave out shot {beat}", "reason": sh.get("reason"),
+                                                  "author": "person", "approved_by": "person", "timestamp": __import__("backend.store", fromlist=["now"]).now()})
+        orch.start(film_id)
+        return {"left_out": beat}
+
+    @app.get("/api/films/{film_id}/downloads")
+    def downloads(film_id: str) -> list[dict]:
+        st = store_or_404(film_id).state()
+        return [{"name": e.split("/")[-1], "path": e, "label": e.split("_")[-1].replace(".mp4", "").replace("x", ":")}
+                for e in st.get("exports", [])]
 
     @app.get("/api/films/{film_id}/events")
     async def events(film_id: str, request: Request):
