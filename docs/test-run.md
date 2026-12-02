@@ -84,3 +84,10 @@ Cut 03 → 04 jumps ΔE 11.7: a planned light change (path to hilltop, lights to
 | Style prefixes naming story objects | Not allowed; check M11 ([decisions](decisions.md)) |
 | Shot 05 blocked as a copyright risk | A failure class in shot-doctor with its repair (change the composition, check references); the first real film tests it |
 | Sound, music, assembly, captions, end card, 9:16 and final-cut checks | Built and tested in milestone M7 of the [build plan](build-plan.md), first in replay, then in the first real film |
+
+
+## Payoff repair prepared
+
+Shot 05-01 still uses the recorded provider refusal in replay. The proposed repair keeps the script action, locked style prefix and wardrobe text, and changes the camera to a low, side-on view at blanket height. The local reference review found two Asha plates, one Noor plate, and the hilltop with no visible wordmarks. The reviewed files still need confirmed public URLs before a provider request.
+
+The repair script assembles the prompt locally and supports a free estimate. The live price response, paid retry, status payload, and shot checks are pending.

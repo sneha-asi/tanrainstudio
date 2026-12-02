@@ -6,7 +6,7 @@ Format: **class · model** — what failed → root cause → repair → result.
 
 ## Stargazing test film (2 Dec 2026)
 
-- **Provider block · Seedance 2.0** — shot 05-01 (two women lying on a blanket seen from straight above, a shooting star crossing) returned `nsfw`: "blocked due to potential copyright restrictions"; not charged → likely the composition resembles well-known images → untested; next try: a side-on low angle, no "top-down", and check the references.
+- **Provider block · Seedance 2.0** — shot 05-01 (two women lying on a blanket seen from straight above, a shooting star crossing) returned `nsfw`: "blocked due to potential copyright restrictions"; not charged → likely the composition resembles well-known images → repair drafted with the locked prompt assembler: low side-on camera at blanket height, with hands in the near foreground. Local character and hilltop plates were reviewed for visible wordmarks. Live estimate, retry and shot checks pending.
 - **Check tool · face_check** — a character mostly hidden behind another was scored against the other's face (false fail, 0.14) → assign every face to its best-matching character, skip faces under 48 px, and give no verdict with fewer than 2 judgeable faces.
 
 - **Story order · Soul Cinema / Seedance 2.0** — fairy lights appeared in storyboard frames and empty location plates before beat 03-01 → the locked style prefix said "the only warm light is amber fairy lights" → a "no fairy lights" line in the prompt did *not* fix plates (retry 2 still had lights); a Kling 4.0 edit "remove every small glowing light" on the retry did (rung 3). **Lesson:** style prefixes must not name beat-bound elements; `story_order_lint.py` now flags this before spend, and the person decides the prefix change.

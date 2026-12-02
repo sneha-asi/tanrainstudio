@@ -85,3 +85,8 @@ Same task on both: add the exact word "TANRAIN" in black serif to an existing cu
 - **Higgsfield output URLs are public** (CloudFront), so an image generated on Higgsfield can be passed straight to an edit or video call as a reference.
 - **Seedance clips are 4–15 s.** Beats shorter than 4 s are generated at 4 s and trimmed in assembly.
 - **Estimate before spend.** The `estimate` endpoint gives exact prices per request, so the step-26 credit estimate can be computed, not guessed.
+
+
+## Harness adapter verification
+
+The harness adapter still accepts `usd`, `price_usd`, or `cost` as candidate USD estimate fields and rejects a response with no recognized numeric price. Its completed-job parser is covered by mocked responses. A fresh estimate and completed status response for the harness have yet to be captured against the live API.
