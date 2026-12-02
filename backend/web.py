@@ -68,7 +68,22 @@ def read_html(html: str, url: str) -> dict:
     return kit
 
 
-async def read_site(url: str, transport: httpx.AsyncBaseTransport | None = None) -> dict:
+async def read_site(
+    url: str, transport: httpx.AsyncBaseTransport | None = None, *, firecrawl_key: str | None = None,
+) -> dict:
+    if firecrawl_key:
+        async with httpx.AsyncClient(timeout=35, transport=transport) as client:
+            response = await client.post(
+                "https://api.firecrawl.dev/v2/scrape",
+                headers={"Authorization": f"Bearer {firecrawl_key}"},
+                json={"url": url, "formats": ["rawHtml"], "onlyMainContent": False},
+            )
+            response.raise_for_status()
+            payload = response.json()
+            html = (payload.get("data") or {}).get("rawHtml")
+            if not payload.get("success") or not isinstance(html, str):
+                raise ValueError("Firecrawl returned no page HTML.")
+            return read_html(html, url)
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, transport=transport,
                                  headers={"User-Agent": "TanRainStudio-brand-reader/1.0"}) as c:
         r = await c.get(url)

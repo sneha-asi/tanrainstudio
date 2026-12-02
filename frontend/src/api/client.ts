@@ -82,17 +82,43 @@ export function useFilm(id: string | null) {
     if (id) api.film(id).then(setFilm).catch(() => setFilm(null));
   }, [id]);
   useEffect(() => {
+    setEvents([]);
+    setFilm(null);
     if (!id) return;
-    refresh();
-    api.log(id, "events").then(setEvents).catch(() => setEvents([]));
-    if (typeof EventSource === "undefined") return;
-    const es = new EventSource(apiUrl(`/films/${id}/events`));
-    es.onmessage = (m) => {
-      const e = JSON.parse(m.data) as FilmEvent;
-      setEvents((prev) => [...prev, e]);
-      refresh();
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => api.film(id).then((result) => { if (active) setFilm(result); }).catch(() => {});
+    const history = () => api.log(id, "events").then((result) => {
+      if (active && Array.isArray(result)) {
+        setEvents((current) => {
+          const seen = new Set(result.map((event) => JSON.stringify(event)));
+          return [...result, ...current.filter((event) => !seen.has(JSON.stringify(event)))];
+        });
+      }
+    }).catch(() => {});
+    void load();
+    void history();
+    const stream = typeof EventSource === "undefined" ? null : new EventSource(apiUrl(`/films/${id}/events`));
+    if (stream) {
+      stream.addEventListener("hello", () => { void load(); void history(); });
+      stream.onmessage = (message) => {
+        const event = JSON.parse(message.data) as FilmEvent;
+        setEvents((current) => [...current, event]);
+        if (!timer) timer = setTimeout(() => {
+          timer = undefined;
+          void load();
+        }, 100);
+      };
+    }
+    const poll = setInterval(() => {
+      if (!stream || stream.readyState !== EventSource.OPEN) { void load(); void history(); }
+    }, 2000);
+    return () => {
+      active = false;
+      clearInterval(poll);
+      clearTimeout(timer);
+      stream?.close();
     };
-    return () => es.close();
-  }, [id, refresh]);
+  }, [id]);
   return { film, events, refresh };
 }

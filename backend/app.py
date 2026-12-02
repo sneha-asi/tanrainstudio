@@ -61,6 +61,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(404, "no sample form")
         form = json.loads(p.read_text())
         form.pop("_note", None)
+        kit = form.get("brand", {}).get("kit")
+        if isinstance(kit, str):
+            root = p.parent.parent
+            path = (root / kit).resolve()
+            if root in path.parents and path.is_file():
+                form["brand"]["kit"] = path.read_text()
         return form
 
     @app.get("/api/steps")
@@ -136,7 +142,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.run_mode == "replay":
             raise HTTPException(409, "reading a website is a live-mode step; replay uses the sample brand kit")
         try:
-            return await web.read_site(url)
+            key = settings.firecrawl_api_key
+            return await web.read_site(url, firecrawl_key=key.get_secret_value() if key else None)
         except Exception as e:
             raise HTTPException(502, f"couldn't read that site: {e}")
 
@@ -200,7 +207,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         yield ": keep-alive\n\n"
             finally:
                 orch.bus.unsubscribe(film_id, q)
-        return StreamingResponse(stream(), media_type="text/event-stream")
+        return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.get("/api/films/{film_id}/log/{name}")
     def log(film_id: str, name: str) -> list[dict]:

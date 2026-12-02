@@ -31,10 +31,19 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(routes[url] ?? {}), { status: 200 })));
 });
 
-test("shows the run mode and which providers are connected", async () => {
+test("shows replay mode and opens the video gallery", async () => {
   render(<App />);
   expect(await screen.findByTestId("mode")).toHaveTextContent("Replay (no cost)");
-  expect(screen.getByText("Images and video").nextSibling).toHaveTextContent("connected");
+  expect(screen.queryByText("not connected")).not.toBeInTheDocument();
+  expect(screen.getByText("BlinkMoney")).toBeInTheDocument();
+  expect(screen.getByText("Akunka")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Examples" }));
+  expect(screen.getByLabelText("The hill path")).toHaveAttribute("src");
+  expect(screen.getByLabelText("The lights come on")).toHaveAttribute("src");
+  expect(screen.getByLabelText("Under the stars")).toHaveAttribute("src");
+  expect(screen.getByRole("link", { name: /Watch on YouTube/ })).toHaveAttribute("href", expect.stringContaining("lQ7AFK3zEjs"));
+  fireEvent.click(screen.getByRole("button", { name: "Play the featured film" }));
+  expect(screen.getByTitle("The photo booth short film")).toHaveAttribute("src", expect.stringContaining("youtube-nocookie.com/embed/lQ7AFK3zEjs"));
 });
 
 test("studio view lists steps with live status and the check log", async () => {

@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import app
@@ -35,3 +36,24 @@ def test_replay_fixture_loads():
 def test_replay_rejects_path_escape():
     assert client.get("/api/replay/films/..").status_code == 404
     assert client.get("/api/replay/films/nope").status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_firecrawl_brand_reader_uses_server_key_and_existing_parser():
+    import json
+
+    import httpx
+
+    from backend.web import read_site
+
+    def response(request):
+        assert request.url == "https://api.firecrawl.dev/v2/scrape"
+        assert request.headers["authorization"] == "Bearer mock-key"
+        assert json.loads(request.content)["url"] == "https://brand.example"
+        return httpx.Response(200, json={"success": True, "data": {
+            "rawHtml": "<title>Demo Brand</title><style>body { color: #123456; }</style>"
+        }})
+
+    kit = await read_site("https://brand.example", httpx.MockTransport(response), firecrawl_key="mock-key")
+    assert kit["name"] == "Demo Brand"
+    assert kit["colours"] == ["#123456"]

@@ -6,13 +6,13 @@ TanRain is a workspace for making and checking short brand films. A producer sho
 
 | Region | Purpose |
 | --- | --- |
-| Navigation rail | Create a film, reopen a project, or check provider connections. The active destination stays visible. |
+| Navigation rail | Create a film, reopen a project, or browse video examples. The active destination stays visible. |
 | Header | Identifies the workspace and exposes the operating mode. Replay has no provider spend. |
 | Canvas | Holds the brief on a new project and the current approval or export on an open film. |
-| Home inspector | Opens the recorded Stargazing demo, recent projects, and provider status. Its image comes from the recorded storyboard. |
+| Home inspector | Opens the recorded Stargazing demo, recent projects, video examples, and the studio client list. Its image comes from the recorded storyboard. |
 | Studio | Keeps the ordered steps, an asset viewer, and the live check log next to each other. Select a step to filter its activity. |
 
-The workflow starts in **Review**. The producer can move into **Studio** to inspect evidence without changing the active approval. The review surface retains the four decision areas of story, look, storyboard, and cost. Story includes both concept selection and script approval. A pending human decision stays visible through the existing review controls.
+The brief starts with a prompt and then asks for the brand kit. Duration, layout, and quality remain visible in a settings bar. Production opens in **Review**, with actual server events, progress, and approval requests. The producer can move into **Studio** to inspect evidence without changing the active approval. The review surface retains the four decision areas of story, look, storyboard, and cost. Story includes both concept selection and script approval. A pending human decision stays visible through the existing review controls.
 
 ## Visual language
 
@@ -42,6 +42,8 @@ Use Inter Tight for headings and body, with headings at 500–600 weight and tig
 - Show actual files in the viewer and use an explicit empty state until an asset exists. Keep event details and repair reasons visible.
 - Keep the desktop rail at the side. On narrow screens it becomes a top row and the viewer stacks above steps and logs. Long project titles truncate in lists and wrap in the project heading.
 - Reuse the existing checks, routes, approvals, and provider modes. The workspace is a view over the same film state used for replay and live generation.
+
+Show the portfolio film and its YouTube player above the recorded Stargazing shots. A direct YouTube link stays available beside the player. The examples page runs only Stargazing through the harness.
 
 ## Acceptance
 

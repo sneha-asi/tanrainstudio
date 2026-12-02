@@ -3,16 +3,19 @@ import { api, useFilm, type FilmSummary, type Health } from "./api/client";
 import StudioView from "./studio/StudioView";
 import BrandView from "./brand/BrandView";
 import FilmForm from "./brand/FilmForm";
+import FeaturedFilm from "./components/FeaturedFilm";
+import openingClip from "./assets/stargazing-opening.mp4";
+import lightClip from "./assets/stargazing-light.mp4";
+import hilltopClip from "./assets/stargazing-hilltop.mp4";
 import stargazingPreview from "./assets/stargazing-preview.jpg";
 
-const providers: { key: keyof Health["configured"]; label: string }[] = [
-  { key: "llm", label: "Language model" },
-  { key: "higgsfield", label: "Images and video" },
-  { key: "elevenlabs", label: "Voice and music" },
-  { key: "firecrawl", label: "Website reader" },
+const examples = [
+  { title: "The hill path", name: "Opening shot", clip: openingClip },
+  { title: "The lights come on", name: "Story turn", clip: lightClip },
+  { title: "Under the stars", name: "Hilltop sequence", clip: hilltopClip },
 ];
 
-type Workspace = "create" | "projects" | "setup";
+type Workspace = "create" | "projects" | "examples";
 
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -75,16 +78,6 @@ export default function App() {
       ))}
     </ul>
   );
-  const serviceList = health && (
-    <ul className="service-list">
-      {providers.map((p) => (
-        <li key={p.key}>
-          <span>{p.label}</span>
-          <span className={health.configured[p.key] ? "service-on" : "service-off"}>{health.configured[p.key] ? "connected" : "not connected"}</span>
-        </li>
-      ))}
-    </ul>
-  );
 
   return (
     <div className="workspace-shell">
@@ -96,13 +89,13 @@ export default function App() {
         <nav aria-label="Workspace">
           <button onClick={() => goTo("create")} aria-current={!filmId && workspace === "create" ? "page" : undefined}><span aria-hidden="true">＋</span>Create film</button>
           <button onClick={() => goTo("projects")} aria-current={filmId || workspace === "projects" ? "page" : undefined}><span aria-hidden="true">▤</span>Projects</button>
-          <button onClick={() => goTo("setup")} aria-current={!filmId && workspace === "setup" ? "page" : undefined}><span aria-hidden="true">⦿</span>Connections</button>
+          <button onClick={() => goTo("examples")} aria-current={!filmId && workspace === "examples" ? "page" : undefined}><span aria-hidden="true">▶</span>Examples</button>
         </nav>
       </aside>
 
       <main className="workspace-main">
         <header className="workspace-top">
-          <div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Connections"}</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Examples"}</strong></div>
           {health && <span className="mode-chip" data-testid="mode"><i />{health.run_mode === "replay" ? "Replay (no cost)" : "Live"}</span>}
         </header>
         <div className="workspace-body">
@@ -115,7 +108,8 @@ export default function App() {
                   <h1>Make a brand film</h1>
                   <p>Start with an idea and a brand kit. Review the story, look, storyboard, and cost as your film takes shape.</p>
                 </section>
-                <FilmForm onCreated={openFilm} />
+                {health?.run_mode === "replay" && <p className="mb-4 text-sm text-ink/60">Replay uses the recorded Stargazing film to demonstrate the workflow.</p>}
+                <FilmForm onCreated={openFilm} allowWebsiteRead={health?.run_mode === "live"} />
               </div>
               <aside className="workspace-inspector" aria-label="Demo and recent films">
                 <section className="demo-panel">
@@ -132,8 +126,12 @@ export default function App() {
                   {films.length ? projectList : <p className="workspace-muted">Your films will appear here.</p>}
                 </section>
                 <section className="workspace-panel">
-                  <div className="workspace-panel-head"><h2>Connections</h2></div>
-                  {serviceList}
+                  <div className="workspace-panel-head"><h2>Video examples</h2><button onClick={() => goTo("examples")}>Browse →</button></div>
+                  <p className="workspace-muted">Watch a TanRain short film and three shots from the Stargazing demo.</p>
+                </section>
+                <section className="workspace-panel">
+                  <div className="workspace-panel-head"><h2>Brands we’ve worked with</h2></div>
+                  <ul className="brand-roll"><li>BlinkMoney</li><li>Akunka</li></ul>
                 </section>
               </aside>
             </div>
@@ -146,11 +144,24 @@ export default function App() {
             </section>
           )}
 
-          {!filmId && workspace === "setup" && (
-            <section className="workspace-panel standalone-panel">
-              <div className="workspace-panel-head"><h1>Connections</h1></div>
-              {serviceList}
-            </section>
+          {!filmId && workspace === "examples" && (
+            <div>
+              <section className="workspace-intro">
+                <h1>Video examples</h1>
+                <p>Watch a TanRain short film or explore the shots from our runnable demo.</p>
+              </section>
+              <FeaturedFilm />
+              <h2 className="examples-section-title">Stargazing · Recorded shots</h2>
+              <div className="examples-grid">
+                {examples.map((example) => (
+                  <article className="example-tile" key={example.title}>
+                    <video controls playsInline preload="metadata" aria-label={example.title} src={example.clip} />
+                    <div><h2>{example.title}</h2><p>{example.name}</p></div>
+                  </article>
+                ))}
+              </div>
+              {health?.run_mode === "replay" && <button className="examples-run" disabled={starting} onClick={startSample}>{starting ? "Opening…" : "Run full demo →"}</button>}
+            </div>
           )}
 
           {filmId && !film && <p className="workspace-muted" role="status">Opening film…</p>}
@@ -165,7 +176,7 @@ export default function App() {
                   ))}
                 </nav>
               </div>
-              {view === "studio" ? <StudioView film={film} events={events} /> : <BrandView film={film} refresh={refresh} />}
+              {view === "studio" ? <StudioView film={film} events={events} /> : <BrandView film={film} events={events} refresh={refresh} />}
             </div>
           )}
         </div>

@@ -68,15 +68,12 @@ button:not(:disabled) { cursor: pointer; }
 .workspace-panel-head h2 { font-size: 14px; font-weight: 600; }
 .workspace-panel-head button, .back-link { color: var(--workspace-rust); font-size: 12px; font-weight: 600; }
 .workspace-muted { margin-top: 12px; color: var(--workspace-muted); font-size: 13px; }
-.project-list, .service-list { margin-top: 11px; font-size: 13px; }
-.project-list li + li, .service-list li + li { border-top: 1px solid var(--workspace-line); }
+.project-list { margin-top: 11px; font-size: 13px; }
+.project-list li + li { border-top: 1px solid var(--workspace-line); }
 .project-list button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 8px 0; text-align: left; }
 .project-list button:hover { color: var(--workspace-rust); }
 .project-icon { padding: 4px 7px; border-radius: 5px; background: #11394A; }
 .project-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.service-list li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; }
-.service-on { color: #8ed8b7; }
-.service-off { color: var(--workspace-muted); }
 .film-form { background: #062433; border-color: var(--workspace-line); padding: clamp(18px, 3vw, 27px); }
 .film-form h2 { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
 .film-form details { padding: 12px; border: 1px solid var(--workspace-line); border-radius: 8px; background: #03111A; }
@@ -157,3 +154,55 @@ button:not(:disabled) { cursor: pointer; }
 .mode-chip, .demo-caption, .editor-step-status { letter-spacing: .06em; }
 .editor-log ul { font-family: "DM Mono", ui-monospace, monospace; }
 .film-heading h1 { overflow-wrap: anywhere; }
+
+.examples-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
+.example-tile { min-width: 0; border: 1px solid var(--workspace-line); border-radius: 6px; background: #062433; overflow: hidden; }
+.example-tile video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #020c12; }
+.example-tile div { padding: 14px 16px; }
+.example-tile h2 { font-size: 17px; font-weight: 600; }
+.example-tile p { margin-top: 5px; font: 11px "DM Mono", ui-monospace, monospace; color: var(--workspace-muted); }
+.examples-run { margin-top: 20px; padding: 8px 12px; border-radius: 5px; background: #2FD4F0; color: #04202C; font-size: 13px; font-weight: 600; }
+
+.brief-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--workspace-line); }
+.brief-settings label { display: grid; gap: 5px; min-width: 0; font: 11px "DM Mono", ui-monospace, monospace; color: var(--workspace-muted); }
+.brief-settings :is(input, select) { width: 100%; min-width: 0; min-height: 34px; padding: 4px 6px; border: 1px solid var(--workspace-line); border-radius: 4px; background: #03111A; color: #EAF6F8; font: 13px "Inter Tight", sans-serif; }
+.brief-sequence { display: flex; gap: 14px; margin-bottom: 15px; color: #9FC3CF; font: 11px "DM Mono", ui-monospace, monospace; }
+.brief-sequence [aria-current] { color: #2FD4F0; }
+
+.run-overview { border-color: var(--workspace-line); }
+.run-heading, .run-status { display: flex; align-items: center; gap: 12px; }
+.run-heading { justify-content: space-between; }
+.run-status { min-width: 0; }
+.run-status h2 { font-size: clamp(16px, 2.3vw, 22px); font-weight: 600; }
+.run-indicator { flex: none; width: 10px; height: 10px; background: #2FD4F0; border-radius: 50%; }
+.run-indicator[data-running="true"] { animation: run-pulse 1.3s ease-in-out infinite; }
+.run-label, .run-metrics { font: 11px "DM Mono", ui-monospace, monospace; color: #9FC3CF; }
+.run-label { text-transform: uppercase; letter-spacing: .08em; }
+.run-metrics { display: grid; gap: 4px; flex: none; text-align: right; }
+.run-progress { position: relative; overflow: hidden; height: 4px; margin-top: 15px; background: #11394A; border-radius: 4px; }
+.run-progress span, .run-progress i { display: block; height: 100%; background: #2FD4F0; }
+.run-progress span { transition: width 250ms ease-out; }
+.run-progress i { position: absolute; top: 0; width: 20%; opacity: .55; animation: run-sweep 1.5s linear infinite; }
+.run-activity { padding: 13px 16px; border: 1px solid #11394A; border-radius: 5px; background: #03111A; }
+.run-activity h2 { font-size: 13px; font-weight: 600; }
+.run-activity li { display: flex; gap: 10px; margin-top: 7px; color: #9FC3CF; font-size: 13px; }
+.run-activity li span:first-child { width: 66px; flex: none; font: 11px "DM Mono", ui-monospace, monospace; color: #5CC8E8; }
+.run-activity li span[data-tone="Repair"] { color: #f1d292; }
+@keyframes run-pulse { 50% { box-shadow: 0 0 0 6px #2FD4F036; } }
+@keyframes run-sweep { from { transform: translateX(-100%); } to { transform: translateX(500%); } }
+@media (prefers-reduced-motion: reduce) { .run-indicator, .run-progress i { animation: none !important; } .run-progress span { transition: none; } }
+
+.brand-roll { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--workspace-line); color: #EAF6F8; font-size: 17px; font-weight: 600; }
+.featured-film { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(215px, 1fr); overflow: hidden; border: 1px solid var(--workspace-line); border-radius: 6px; background: #062433; }
+.featured-viewer { position: relative; aspect-ratio: 16 / 9; background: #020c12; }
+.featured-viewer iframe, .featured-play, .featured-play img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.featured-viewer iframe { border: 0; }
+.featured-play { display: grid; place-items: center; }
+.featured-play img { object-fit: cover; opacity: .75; }
+.featured-play span { position: relative; display: grid; place-items: center; min-width: 52px; min-height: 52px; padding-left: 3px; border-radius: 50%; background: #2FD4F0; color: #04202C; font-size: 18px; }
+.featured-details { align-self: center; padding: clamp(16px, 3vw, 30px); }
+.featured-details h2 { margin-top: 5px; font-size: clamp(23px, 3vw, 34px); font-weight: 600; letter-spacing: -.04em; }
+.featured-details p:not(.demo-caption) { margin: 6px 0 16px; color: #9FC3CF; font-size: 14px; line-height: 1.5; }
+.featured-details a { color: #2FD4F0; font-weight: 600; font-size: 13px; }
+.examples-section-title { margin: 24px 0 12px; font-size: 16px; font-weight: 600; }
+@media (max-width: 720px) { .featured-film { grid-template-columns: minmax(0, 1fr); } }
