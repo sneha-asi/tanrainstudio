@@ -2,10 +2,56 @@
 
 `roadtoycmu` · Team **Tanrain Studio** (Sneha Gupta, Tanisha Parhi) · Track **03 Video generation**
 
-> Live link and demo video: added here before 7:00 PM.
+> **Live link:** _to be added_ · **Demo video:** _to be added_
+> **Run it yourself in one command:** `./run.sh` → http://localhost:8000 (needs Python 3.11+, Node 20+, ffmpeg; no keys, no cost)
+
+**In one line:** a harness that turns one line and a brand kit into a checked, on-brand film up to 60 s: the brand approves four times, the agent does the craft, and every step is checked against the last.
+
+## Why it needs an agent (problem insight)
+
+Brands and small studios can now make clips with video models, but a *film* needs one story, the same faces and product in every shot, a consistent look, and no surprise spend. Today a person (Tan, who runs the Tanrain AI film practice) does that glue work by hand across 32 steps and 22 skill playbooks: copying locked phrases into every prompt, checking faces and colours shot by shot, re-rolling failures, tracking credits. Our recorded end-to-end test showed exactly where it breaks: two different faces from one description, a "15 cm" label printed on a prop, fairy lights leaking into scenes before the story introduces them, a shot greyer than its storyboard, a provider refusal, credits running out mid-batch ([docs/test-run.md](docs/test-run.md)). Each of those is now a check and a repair in code.
+
+## How the harness works
+
+| Part | What it is here |
+|---|---|
+| **Model** | OpenAI by default, Anthropic by config (`LLM_PROVIDER`); each step's system prompt is its skill's `SKILL.md` from [`skills/`](skills/) |
+| **Tools** | Higgsfield (Soul images, Kling edits, Seedance 2.0 video), ElevenLabs (voice, music), a website reader, ffmpeg (trim, colour-match LUTs, assembly, end card, reframes, loudness), colour and story-order measurement |
+| **Loop** | The orchestrator walks the 32-step registry: run → check → repair → (approve) → lock. Failed BLOCK checks go to **ShotDoctor**, which reads `failure-taxonomy.md` and picks the cheapest repair rung (trim → colour match → image edit → reference swap → prompt repair → split → ask the person), max 3 tries |
+| **Memory** | Everything is files in `films/<film>/`: `state.json` (rewritten atomically), SHA-256 locks, and append-only logs of verdicts, repairs, decisions, credits and provider job IDs. A restart resumes; a paid job is never paid twice (idempotency keys) |
+| **Checks** | The 200+ pass/fail items in [`skills/director-eye/checks/`](skills/director-eye/checks/) are parsed at start-up; CODE items run in code (cue sheet, lengths, locked text word for word, story-order lint, ffprobe specs, colour ΔE, budget), TEXT/VISION items go to the model |
+| **Guardrails** | Four brand approvals (story, moodboard, storyboard, cost); generation is impossible until the cost is approved and every plate is locked; budget cap and G0 balance check before every shot; locked text can't be paraphrased; harmful ideas are refused; face upload needs written consent; the AI never decides a creative choice: every pick is logged with the person as author |
+
+## Run it
+
+```bash
+./run.sh
+```
+
+Open http://localhost:8000, click **Use the sample brand (Lumen & Co.)** → **Make my film**, and approve the four stops; switch to **Studio** to watch every step, check and repair live. Replay mode serves the recorded test film (real clips, real measurements; no keys, no cost). For development: `make setup && make dev` (http://localhost:5173), tests: `make test`, browser run: `node frontend/e2e/flow.mjs`.
+
+**Live mode:** set `RUN_MODE=live`, `LLM_MODEL`, `OPENAI_API_KEY` (or `LLM_PROVIDER=anthropic` + `ANTHROPIC_API_KEY`), `HIGGSFIELD_API_KEY`, `ELEVENLABS_API_KEY` as environment variables ([`.env.example`](.env.example)). Never commit keys.
+
+## How we checked it for bias
+
+- **Counterfactual test** ([`backend/tests/test_fairness.py`](backend/tests/test_fairness.py)): the same film is run with only the cast changed across 8 variants (gender, caste, religion, region, race, age, disability). The harness's steps, every check verdict, every repair, the gates, the cost and the exports must be identical, and they are. The harness's own logic never looks at who the people are.
+- **Live prompts** carry a fairness rule: no role, trait or outcome tied to gender, caste, religion, race, region, age or disability; cast only from the brand's audience and story; say "unsure" instead of inventing ([`backend/guardrails.py`](backend/guardrails.py)).
+- **Harm screen:** ideas asking for impersonation or deepfakes, fake endorsements, harassment, ranking people by skin colour, or unproven health claims are refused with a plain reason (tested). Likeness of real people is also a check on plates and final frames (S14, BC10).
+- **Limits we know:** in replay the creative content is the recorded run, so the counterfactual test proves the harness is neutral, not the model. In live mode the model's output still needs the TEXT/VISION checks and a human look; a stereotype check item for the casting step is the next addition.
+
+## What's real and what's replayed
+
+Real in replay: the orchestration, gates, locks, every CODE check, the repair choice, cost from the provider's published rates (the estimate matches the recorded run: $5.21), colour measurement, the colour-match repair (the LUT is applied by ffmpeg), assembly, end card and exports. Replayed: the model's text and the provider's images and clips, served from the recorded run. Not yet run against real providers in this build: the live adapters (tested against mocked HTTP; first real test is one 4 s 480p shot, about $0.32).
+
+## Built with
+
+FastAPI, pydantic, httpx, OpenAI SDK, React + Vite + Tailwind, Vitest, Playwright, ffmpeg, numpy and Pillow; Higgsfield and ElevenLabs APIs. The harness code from milestone M1 onwards was written in this session with Claude Code (see the commit history and the build log in [`docs/build-plan.md`](docs/build-plan.md)); the skills, docs, M0 scaffold and recorded test run were imported from the team's `tanrain-studio` repo in the commits right after the start commit.
+
+## Team
+
+Sneha Gupta · Tanisha Parhi
 
 ---
-
 
 AI filmmaking in one workspace: 22 Claude skills take a film from first idea to export, with a check at every step. Today it makes one-minute brand films from a one-line idea and a brand kit.
 
