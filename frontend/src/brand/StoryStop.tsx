@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type Film } from "../api/client";
+import { api, fileUrl, type Film } from "../api/client";
 import ApproveBar from "./ApproveBar";
 
 type Concept = { title: string; premise: string; story: string; hook: string };
@@ -49,10 +49,14 @@ export default function StoryStop({ film, onDone }: { film: Film; onDone: () => 
     <div>
       <h2 className="text-xl font-medium">Your script: {s.picked}</h2>
       <p className="mt-1 text-sm text-ink/60">Scene by scene, timed to the second.</p>
+      {film.files?.includes("radio-cut.wav") && (
+        <audio className="mt-4 w-full" controls preload="metadata" aria-label="Listen to the guide dialogue"
+          src={fileUrl(film.id, "radio-cut.wav")} />
+      )}
       <ol className="mt-4 space-y-2">
         {s.scenes.map((sc) => (
           <li key={sc.beat_id} className="rounded-lg border border-ink/10 bg-white p-3 text-sm">
-            <span className="tabular-nums text-ink/50">{sc.start_s}–{sc.end_s}s</span> · {sc.notes}
+            <span className="tabular-nums text-ink/50">{sc.start_s}–{sc.end_s}s</span> · {sc.text || sc.line || sc.notes}
           </li>
         ))}
       </ol>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { api, type Film, type FilmEvent, type StepInfo } from "../api/client";
-import { Card, StatusDot, statusLabel } from "../components/ui";
+import { api, fileUrl, type Film, type FilmEvent, type StepInfo } from "../api/client";
+import { StatusDot, statusLabel } from "../components/ui";
 
 function eventLine(e: FilmEvent): string | null {
   if (e.type === "step") return `${e.step} ${e.name}: ${statusLabel[e.status as string] ?? e.status}${e.note ? ` (${e.note})` : ""}`;
@@ -18,37 +18,77 @@ export default function StudioView({ film, events }: { film: Film; events: FilmE
     api.steps().then(setSteps).catch(() => setSteps([]));
   }, []);
   const lines = events.map((e) => [e, eventLine(e)] as const).filter(([, l]) => l).slice(-500).reverse();
+  const [selectedStep, setSelectedStep] = useState<number | null>(null);
+  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
+  const assets = (film.files ?? []).filter((path) =>
+    /^(final|clips|storyboard|boards)\//.test(path) && /\.(mp4|jpg|jpeg|png|webp)$/i.test(path)
+  ).sort((a, b) => assetOrder(a) - assetOrder(b));
+  const asset = selectedAsset && assets.includes(selectedAsset) ? selectedAsset : assets[0];
+  const activeStep = selectedStep ?? film.current?.step;
+  const completed = steps.filter((step) => ["locked", "skipped"].includes(film.state.steps[String(step.id)]?.status)).length;
+  const filtered = selectedStep === null ? lines : lines.filter(([event]) => Number(event.step) === selectedStep);
+  const stepName = steps.find((s) => s.id === activeStep)?.name;
+
   return (
-    <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
-      <Card>
-        <h2 className="font-medium">Steps</h2>
-        <ol className="mt-3 space-y-1.5 text-sm" data-testid="step-list">
+    <div className="editor-grid">
+      <section className="editor-panel editor-steps">
+        <div className="editor-panel-head">
+          <h2>Steps</h2>
+          <span>{completed}/{steps.length} complete</span>
+        </div>
+        <ol data-testid="step-list">
           {steps.map((s) => {
             const st = film.state.steps[String(s.id)] ?? { status: "waiting" };
             return (
-              <li key={s.id} className="flex items-start gap-2">
-                <StatusDot status={st.status} />
-                <span className="w-6 text-ink/40 tabular-nums">{s.id}</span>
-                <span className="flex-1">
-                  {s.name}
-                  {st.note && <span className="block text-xs text-ink/50">{st.note}</span>}
-                </span>
-                <span className="text-xs text-ink/50" data-testid={`step-${s.id}`}>{statusLabel[st.status] ?? st.status}</span>
+              <li key={s.id}>
+                <button aria-pressed={selectedStep === s.id} data-current={film.current?.step === s.id}
+                  onClick={() => setSelectedStep(selectedStep === s.id ? null : s.id)}>
+                  <StatusDot status={st.status} />
+                  <span className="editor-step-title">{s.name}</span>
+                  <span data-testid={`step-${s.id}`} className="editor-step-status">{statusLabel[st.status] ?? st.status}</span>
+                </button>
               </li>
             );
           })}
         </ol>
-      </Card>
-      <Card>
-        <h2 className="font-medium">Live check log</h2>
-        <ul className="mt-3 max-h-[70vh] space-y-1 overflow-auto font-mono text-xs" data-testid="check-log">
-          {lines.map(([e, l], i) => (
-            <li key={i} className={e.type === "verdict" && e.pass === false ? "text-red-700" : e.type === "repair" ? "text-accent" : ""}>
-              {l}
-            </li>
+      </section>
+
+      <section className="editor-panel editor-viewer">
+        <div className="editor-panel-head"><h2>Preview</h2><span>{asset ? asset.split("/").pop() : "No output yet"}</span></div>
+        <div className="viewer-frame">
+          {asset ? (/\.mp4$/i.test(asset)
+            ? <video key={asset} controls playsInline preload="metadata" src={fileUrl(film.id, asset)} />
+            : <img src={fileUrl(film.id, asset)} alt={asset.split("/").pop()} />)
+            : <p>Boards and clips appear here as the harness creates them.</p>}
+        </div>
+        {assets.length > 1 && (
+          <label className="asset-picker">Asset
+            <select value={asset} onChange={(event) => setSelectedAsset(event.target.value)}>
+              {assets.map((path) => <option key={path} value={path}>{path}</option>)}
+            </select>
+          </label>
+        )}
+      </section>
+
+      <section className="editor-panel editor-log">
+        <div className="editor-panel-head"><h2>Live check log</h2>
+          {selectedStep !== null && <button onClick={() => setSelectedStep(null)}>All checks</button>}
+        </div>
+        {stepName && <p className="editor-log-context">{selectedStep !== null ? "Filtered to " : "Current step · "}{stepName}</p>}
+        <ul data-testid="check-log">
+          {filtered.map(([e, l], i) => (
+            <li key={i} data-tone={e.type === "verdict" && e.pass === false ? "error" : e.type === "repair" ? "repair" : undefined}>{l}</li>
           ))}
         </ul>
-      </Card>
+        {!filtered.length && <p className="editor-log-context">No activity to show yet.</p>}
+      </section>
     </div>
   );
+}
+
+function assetOrder(path: string) {
+  if (path.startsWith("final/") && path.endsWith(".mp4")) return 0;
+  if (path.startsWith("clips/")) return 1;
+  if (path.startsWith("storyboard/")) return 2;
+  return 3;
 }

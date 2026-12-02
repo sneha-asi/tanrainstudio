@@ -1,104 +1,175 @@
 import { useEffect, useState } from "react";
 import { api, useFilm, type FilmSummary, type Health } from "./api/client";
-import { Button, Card } from "./components/ui";
 import StudioView from "./studio/StudioView";
 import BrandView from "./brand/BrandView";
 import FilmForm from "./brand/FilmForm";
+import stargazingPreview from "./assets/stargazing-preview.jpg";
 
 const providers: { key: keyof Health["configured"]; label: string }[] = [
   { key: "llm", label: "Language model" },
   { key: "higgsfield", label: "Images and video" },
   { key: "elevenlabs", label: "Voice and music" },
-  { key: "firecrawl", label: "Website reader (optional)" },
+  { key: "firecrawl", label: "Website reader" },
 ];
+
+type Workspace = "create" | "projects" | "setup";
 
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [films, setFilms] = useState<FilmSummary[]>([]);
   const [filmId, setFilmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [workspace, setWorkspace] = useState<Workspace>("create");
   const [view, setView] = useState<"brand" | "studio">("brand");
-  const { film, events, refresh } = useFilm(filmId);
+  const [starting, setStarting] = useState(false);
+  const { film: loadedFilm, events, refresh } = useFilm(filmId);
+  const film = loadedFilm?.id === filmId ? loadedFilm : null;
+
+  function refreshProjects() {
+    api.films().then(setFilms).catch(() => setFilms([]));
+  }
 
   useEffect(() => {
     api.health().then(setHealth).catch((e) => setError(String(e)));
-    api.films().then(setFilms).catch(() => setFilms([]));
+    refreshProjects();
   }, []);
 
-  async function startSample() {
-    const names = await api.recordedFilms();
-    const form = await api.sampleForm(names[0]);
-    const { id } = await api.create(form);
-    await api.run(id);
+  function openFilm(id: string) {
+    setView("brand");
     setFilmId(id);
+    refreshProjects();
   }
 
+  function goTo(next: Workspace) {
+    setFilmId(null);
+    setWorkspace(next);
+    if (next === "projects") refreshProjects();
+  }
+
+  async function startSample() {
+    setStarting(true);
+    setError(null);
+    try {
+      const names = await api.recordedFilms();
+      const form = await api.sampleForm(names[0]);
+      const { id } = await api.create(form);
+      await api.run(id);
+      openFilm(id);
+    } catch (e) {
+      setError(String(e instanceof Error ? e.message : e));
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const projectList = (
+    <ul className="project-list">
+      {films.map((f) => (
+        <li key={f.id}>
+          <button onClick={() => openFilm(f.id)}>
+            <span className="project-icon" aria-hidden="true">▤</span>
+            <span className="project-title">{f.idea || f.id}</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  const serviceList = health && (
+    <ul className="service-list">
+      {providers.map((p) => (
+        <li key={p.key}>
+          <span>{p.label}</span>
+          <span className={health.configured[p.key] ? "service-on" : "service-off"}>{health.configured[p.key] ? "connected" : "not connected"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">TanRain Studio</h1>
-          <p className="mt-1 text-ink/70">One line and a brand kit in. A checked film out.</p>
-        </div>
-        {health && (
-          <p className="text-sm">
-            Mode: <span data-testid="mode">{health.run_mode === "replay" ? "Replay (no cost)" : "Live"}</span>
-          </p>
-        )}
-      </header>
+    <div className="workspace-shell">
+      <aside className="workspace-rail">
+        <button className="workspace-logo" onClick={() => goTo("create")} aria-label="TanRain Studio home">
+          <span className="logo-mark" aria-hidden="true"><i /><i /><i /></span>
+          <strong>TanRain<span>STUDIO</span></strong>
+        </button>
+        <nav aria-label="Workspace">
+          <button onClick={() => goTo("create")} aria-current={!filmId && workspace === "create" ? "page" : undefined}><span aria-hidden="true">＋</span>Create film</button>
+          <button onClick={() => goTo("projects")} aria-current={filmId || workspace === "projects" ? "page" : undefined}><span aria-hidden="true">▤</span>Projects</button>
+          <button onClick={() => goTo("setup")} aria-current={!filmId && workspace === "setup" ? "page" : undefined}><span aria-hidden="true">⦿</span>Connections</button>
+        </nav>
+      </aside>
 
-      {error && <p role="alert" className="mt-8 text-red-700">Can't reach the server: {error}</p>}
+      <main className="workspace-main">
+        <header className="workspace-top">
+          <div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Connections"}</strong></div>
+          {health && <span className="mode-chip" data-testid="mode"><i />{health.run_mode === "replay" ? "Replay (no cost)" : "Live"}</span>}
+        </header>
+        <div className="workspace-body">
+          {error && <p role="alert" className="workspace-error">{error}</p>}
 
-      {!filmId && (
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <div className="md:col-span-2"><FilmForm onCreated={setFilmId} /></div>
-          <Card>
-            <h2 className="font-medium">Your films</h2>
-            <div className="mt-3 flex gap-2">
-              <Button kind="ghost" onClick={startSample}>Quick start: sample film (replay)</Button>
+          {!filmId && workspace === "create" && (
+            <div className="workspace-grid">
+              <div className="workspace-primary">
+                <section className="workspace-intro">
+                  <h1>Make a brand film</h1>
+                  <p>Start with an idea and a brand kit. Review the story, look, storyboard, and cost as your film takes shape.</p>
+                </section>
+                <FilmForm onCreated={openFilm} />
+              </div>
+              <aside className="workspace-inspector" aria-label="Demo and recent films">
+                <section className="demo-panel">
+                  <img src={stargazingPreview} alt="Hilltop scene from the Stargazing storyboard" />
+                  <div className="demo-copy">
+                    <p className="demo-caption">Recorded demo</p>
+                    <h2>Stargazing</h2>
+                    <p>Follow a brand film from brief through checks and final export.</p>
+                    {health?.run_mode === "replay" && <button disabled={starting} onClick={startSample}>{starting ? "Opening…" : "Run demo"} <span aria-hidden="true">→</span></button>}
+                  </div>
+                </section>
+                <section className="workspace-panel">
+                  <div className="workspace-panel-head"><h2>Recent films</h2><button onClick={() => goTo("projects")}>View all</button></div>
+                  {films.length ? projectList : <p className="workspace-muted">Your films will appear here.</p>}
+                </section>
+                <section className="workspace-panel">
+                  <div className="workspace-panel-head"><h2>Connections</h2></div>
+                  {serviceList}
+                </section>
+              </aside>
             </div>
-            <ul className="mt-4 space-y-1 text-sm">
-              {films.map((f) => (
-                <li key={f.id}>
-                  <button className="underline" onClick={() => setFilmId(f.id)}>{f.idea || f.id}</button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          {health && (
-            <Card>
-              <h2 className="font-medium">Providers</h2>
-              <ul className="mt-3 space-y-1 text-sm">
-                {providers.map((p) => (
-                  <li key={p.key} className="flex justify-between">
-                    <span>{p.label}</span>
-                    <span className={health.configured[p.key] ? "text-green-700" : "text-ink/50"}>
-                      {health.configured[p.key] ? "connected" : "not connected"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+          )}
+
+          {!filmId && workspace === "projects" && (
+            <section className="workspace-panel standalone-panel">
+              <div className="workspace-panel-head"><h1>Your films</h1><button onClick={() => goTo("create")}>New film →</button></div>
+              {films.length ? projectList : <p className="workspace-muted">Create your first film to start a project.</p>}
+            </section>
+          )}
+
+          {!filmId && workspace === "setup" && (
+            <section className="workspace-panel standalone-panel">
+              <div className="workspace-panel-head"><h1>Connections</h1></div>
+              {serviceList}
+            </section>
+          )}
+
+          {filmId && !film && <p className="workspace-muted" role="status">Opening film…</p>}
+          {filmId && film && (
+            <div>
+              <div className="film-heading">
+                <button className="back-link" onClick={() => goTo("projects")}>← Projects</button>
+                <h1>{film.form.idea || film.id}</h1>
+                <nav className="film-tabs" aria-label="Film views">
+                  {(["brand", "studio"] as const).map((v) => (
+                    <button key={v} onClick={() => setView(v)} aria-pressed={view === v}>{v === "brand" ? "Review" : "Studio"}</button>
+                  ))}
+                </nav>
+              </div>
+              {view === "studio" ? <StudioView film={film} events={events} /> : <BrandView film={film} refresh={refresh} />}
+            </div>
           )}
         </div>
-      )}
-
-      {filmId && film && (
-        <div className="mt-6">
-          <div className="mb-4 flex items-center gap-3">
-            <button className="text-sm underline" onClick={() => setFilmId(null)}>← all films</button>
-            <h2 className="text-lg font-medium">{film.form.idea}</h2>
-          </div>
-          <nav className="mb-4 flex gap-1 text-sm">
-            {(["brand", "studio"] as const).map((v) => (
-              <button key={v} onClick={() => setView(v)} className={`rounded-lg px-3 py-1.5 ${view === v ? "bg-ink text-paper" : "hover:bg-ink/5"}`}>
-                {v === "brand" ? "Brand" : "Studio"}
-              </button>
-            ))}
-          </nav>
-          {view === "studio" ? <StudioView film={film} events={events} /> : <BrandView film={film} refresh={refresh} />}
-        </div>
-      )}
-    </main>
+      </main>
+    </div>
   );
 }
