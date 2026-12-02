@@ -4,3 +4,5 @@ pydantic>=2.8
 pydantic-settings>=2.4
 httpx>=0.27
 openai>=1.60
+numpy
+pillow

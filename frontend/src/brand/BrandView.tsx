@@ -34,7 +34,7 @@ export default function BrandView({ film, refresh }: { film: Film; refresh: () =
       </Card>
       {Stop && <Card><Stop film={film} onDone={refresh} /></Card>}
       {cur?.status === "needs_user" && cur.step === 27 && <Card><ShotsNeedYou film={film} onDone={refresh} /></Card>}
-      {!cur && <Card><FilmScreen film={film} /></Card>}
+      {!cur && <Card><FilmScreen film={film} onDone={refresh} /></Card>}
     </div>
   );
 }

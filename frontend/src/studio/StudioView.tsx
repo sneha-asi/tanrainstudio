@@ -5,7 +5,7 @@ import { Card, StatusDot, statusLabel } from "../components/ui";
 function eventLine(e: FilmEvent): string | null {
   if (e.type === "step") return `${e.step} ${e.name}: ${statusLabel[e.status as string] ?? e.status}${e.note ? ` (${e.note})` : ""}`;
   if (e.type === "verdict") return `${e.check_id} ${e.pass === false ? "FAIL" : e.pass === null ? "—" : "pass"} · ${e.target}${e.note ? ` · ${e.note}` : ""}`;
-  if (e.type === "repair") return `shot-doctor → ${e.rung} (${e.target}, attempt ${e.attempt})${e.note ? `: ${e.note}` : ""}`;
+  if (e.type === "repair") return `shot-doctor → ${e.repair} (${e.target}, attempt ${e.attempt}, because ${e.because})`;
   if (e.type === "stop") return `stop: ${e.stop} — waiting for the brand`;
   if (e.type === "film_done") return "film finished";
   if (e.type === "cost") return `cost: ${e.note}`;
@@ -17,7 +17,7 @@ export default function StudioView({ film, events }: { film: Film; events: FilmE
   useEffect(() => {
     api.steps().then(setSteps).catch(() => setSteps([]));
   }, []);
-  const lines = events.map((e) => [e, eventLine(e)] as const).filter(([, l]) => l).slice(-120).reverse();
+  const lines = events.map((e) => [e, eventLine(e)] as const).filter(([, l]) => l).slice(-500).reverse();
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
       <Card>

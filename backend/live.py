@@ -11,6 +11,7 @@ from backend.executors import Context, NeedsUser
 from backend.llm import Refused, parse_for_mode, provider
 from backend.registry import BY_ID, Step
 from backend.skills import system_prompt
+from backend.guardrails import FAIRNESS_RULE
 
 
 class Files(BaseModel):
@@ -46,7 +47,7 @@ async def run(step: Step, ctx: Context) -> str | None:
     want = [o for o in step.outputs if not o.endswith("/")]
     instruction = (f"Do step {step.id} ({step.name}) of the pipeline for this film. Write these files: {want}. "
                    f"Mode: {ctx.state.get('mode')}. Use only facts from the form, the brand kit and the files given; "
-                   "if something is missing, say so in the file instead of inventing it.")
+                   "if something is missing, say so in the file instead of inventing it. " + FAIRNESS_RULE)
     try:
         out = await provider(ctx.settings).parse(system_prompt(step, ctx.settings.skills_dir),
                                                  inputs_text(step, ctx) + [{"type": "text", "text": instruction}], Files)

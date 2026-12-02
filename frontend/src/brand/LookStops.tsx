@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, fileUrl, type Film } from "../api/client";
 import { usd } from "../components/ui";
 import ApproveBar from "./ApproveBar";
+import ChangeDialog from "./ChangeDialog";
 
 type Issue = { because: string; note: string; repair: string };
 type Mood = { looks: { title: string; text: string }[]; boards: string[]; style_prefix: string | null; issue: Issue | null; suggested_prefix: string | null };
@@ -78,7 +79,7 @@ export function CostStop({ film, onDone }: { film: Film; onDone: () => void }) {
   );
 }
 
-export function FilmScreen({ film }: { film: Film }) {
+export function FilmScreen({ film, onDone }: { film: Film; onDone: () => void }) {
   const [d, setD] = useState<{ name: string; path: string; label: string }[]>([]);
   useEffect(() => { api.downloads(film.id).then(setD); }, [film.id]);
   return (
@@ -92,6 +93,7 @@ export function FilmScreen({ film }: { film: Film }) {
           </figure>
         ))}
       </div>
+      <ChangeDialog film={film} onDone={onDone} />
     </div>
   );
 }
