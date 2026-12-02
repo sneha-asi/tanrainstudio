@@ -1,0 +1,7 @@
+# The CODE-check tools (skills/director-eye/tools, skills/colourist/tools)
+numpy
+pillow
+insightface
+onnxruntime
+opencv-python-headless
+rapidocr-onnxruntime
