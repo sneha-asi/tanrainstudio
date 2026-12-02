@@ -37,6 +37,9 @@ test("shows replay mode and opens the video gallery", async () => {
   expect(screen.queryByText("not connected")).not.toBeInTheDocument();
   expect(screen.getByText("BlinkMoney")).toBeInTheDocument();
   expect(screen.getByText("Akunka")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Minimize sidebar" }));
+  expect(screen.getByRole("button", { name: "Expand sidebar" })).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
   fireEvent.click(screen.getByRole("button", { name: "Examples" }));
   expect(screen.getByLabelText("The hill path")).toHaveAttribute("src");
   expect(screen.getByLabelText("The lights come on")).toHaveAttribute("src");

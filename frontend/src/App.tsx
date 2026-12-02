@@ -4,6 +4,10 @@ import StudioView from "./studio/StudioView";
 import BrandView from "./brand/BrandView";
 import FilmForm from "./brand/FilmForm";
 import FeaturedFilm from "./components/FeaturedFilm";
+import deck from "./assets/tanrain-studio-deck.pdf";
+import moodboard from "./assets/tanrain-moodboard.jpg";
+import characterSheet from "./assets/stargazing-character-sheet.jpg";
+import storyboard from "./assets/stargazing-storyboard.jpg";
 import openingClip from "./assets/stargazing-opening.mp4";
 import lightClip from "./assets/stargazing-light.mp4";
 import hilltopClip from "./assets/stargazing-hilltop.mp4";
@@ -18,6 +22,7 @@ const examples = [
 type Workspace = "create" | "projects" | "examples";
 
 export default function App() {
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
   const [films, setFilms] = useState<FilmSummary[]>([]);
   const [filmId, setFilmId] = useState<string | null>(null);
@@ -80,22 +85,24 @@ export default function App() {
   );
 
   return (
-    <div className="workspace-shell">
-      <aside className="workspace-rail">
+    <div className="workspace-shell" data-rail-collapsed={railCollapsed}>
+      <aside className="workspace-rail" id="workspace-rail">
         <button className="workspace-logo" onClick={() => goTo("create")} aria-label="TanRain Studio home">
           <span className="logo-mark" aria-hidden="true"><i /><i /><i /></span>
           <strong>TanRain<span>STUDIO</span></strong>
         </button>
         <nav aria-label="Workspace">
-          <button onClick={() => goTo("create")} aria-current={!filmId && workspace === "create" ? "page" : undefined}><span aria-hidden="true">＋</span>Create film</button>
-          <button onClick={() => goTo("projects")} aria-current={filmId || workspace === "projects" ? "page" : undefined}><span aria-hidden="true">▤</span>Projects</button>
-          <button onClick={() => goTo("examples")} aria-current={!filmId && workspace === "examples" ? "page" : undefined}><span aria-hidden="true">▶</span>Examples</button>
+          <button onClick={() => goTo("create")} aria-label="Create film" aria-current={!filmId && workspace === "create" ? "page" : undefined}><span aria-hidden="true">＋</span><span className="rail-text">Create film</span></button>
+          <button onClick={() => goTo("projects")} aria-label="Projects" aria-current={filmId || workspace === "projects" ? "page" : undefined}><span aria-hidden="true">▤</span><span className="rail-text">Projects</span></button>
+          <button onClick={() => goTo("examples")} aria-label="Examples" aria-current={!filmId && workspace === "examples" ? "page" : undefined}><span aria-hidden="true">▶</span><span className="rail-text">Examples</span></button>
         </nav>
       </aside>
 
       <main className="workspace-main">
         <header className="workspace-top">
-          <div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Examples"}</strong></div>
+          <div className="breadcrumb"><button className="rail-toggle" aria-controls="workspace-rail" aria-expanded={!railCollapsed}
+            aria-label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"} title={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+            onClick={() => setRailCollapsed(!railCollapsed)}>◫</button><span>Workspace</span><span aria-hidden="true">/</span><strong>{filmId ? "Film workspace" : workspace === "create" ? "Create film" : workspace === "projects" ? "Projects" : "Examples"}</strong></div>
           {health && <span className="mode-chip" data-testid="mode"><i />{health.run_mode === "replay" ? "Replay (no cost)" : "Live"}</span>}
         </header>
         <div className="workspace-body">
@@ -150,6 +157,7 @@ export default function App() {
                 <h1>Video examples</h1>
                 <p>Watch a TanRain short film or explore the shots from our runnable demo.</p>
               </section>
+              <p className="mb-4"><a className="back-link" href={deck} target="_blank" rel="noreferrer">Open the TanRain Studio deck ↗</a></p>
               <FeaturedFilm />
               <h2 className="examples-section-title">Stargazing · Recorded shots</h2>
               <div className="examples-grid">
@@ -158,6 +166,21 @@ export default function App() {
                     <video controls playsInline preload="metadata" aria-label={example.title} src={example.clip} />
                     <div><h2>{example.title}</h2><p>{example.name}</p></div>
                   </article>
+                ))}
+              </div>
+              <h2 className="examples-section-title">Moodboards and storyboards</h2>
+              <div className="examples-grid">
+                {[
+                  { title: "Visual development moodboard", image: moodboard },
+                  { title: "Stargazing character sheets", image: characterSheet },
+                  { title: "Stargazing storyboard", image: storyboard },
+                ].map((asset) => (
+                  <figure className="example-tile example-board" key={asset.title}>
+                    <a href={asset.image} target="_blank" rel="noreferrer" aria-label={`Open ${asset.title}`}>
+                      <img src={asset.image} alt={asset.title} loading="lazy" />
+                    </a>
+                    <figcaption>{asset.title}</figcaption>
+                  </figure>
                 ))}
               </div>
               {health?.run_mode === "replay" && <button className="examples-run" disabled={starting} onClick={startSample}>{starting ? "Opening…" : "Run full demo →"}</button>}

@@ -34,6 +34,8 @@ Open http://localhost:8000, click **Use the sample brand (Lumen & Co.)** → **M
 
 ## Hosting the demo
 
+The [public portfolio preview](https://tanrain-studio-portfolio.vercel.app) shows the exported film, reference boards, and studio deck. Build the standalone preview with `VITE_PORTFOLIO_PREVIEW=true`. The interactive workspace uses the backend setup below.
+
 Deploy `frontend/` as the Vercel project root and set `VITE_API_URL` to the HTTPS origin of the FastAPI service. Host FastAPI using the root `Dockerfile` on a service that supports a continuously running container with ffmpeg, Server-Sent Events and a mounted volume. Set `FILMS_DIR` to the mounted directory, keep one backend replica, and set `CORS_ORIGINS` to a JSON array containing the Vercel frontend origin. Use `RUN_MODE=replay` for the demo. Keep live deployments behind access control because the app exposes film files and generation routes.
 
 For a private live run, pass service keys and `LLM_MODEL` as process environment variables. The form accepts ElevenLabs voice IDs by speaker and an optional instrumental music direction. Select Seedance before running the film if you want its generated shot audio. That choice enables audio generation in the same video request and uses the trimmed shot audio in the export. Obtain provider cost approval before starting a paid run.
@@ -47,7 +49,7 @@ For a private live run, pass service keys and `LLM_MODEL` as process environment
 
 ## What's real and what's replayed
 
-The replay runs the actual orchestration, approvals, locks, measurable checks, colour-match repair, cut selection, audio mix and exports. It uses recorded model text, stills and clips. The wordless Stargazing fixture includes ambience and a music bed recorded with ElevenLabs. Live dialogue, audio planning and model judging were verified with mocked provider responses. The replay ends with the approved storyboard still for shot 05-01. A new live film and generated payoff clip are pending.
+The replay runs the actual orchestration, approvals, locks, measurable checks, colour-match repair, cut selection, audio mix and exports. It uses recorded model text, stills and clips. The wordless Stargazing fixture includes ambience and a music bed recorded with ElevenLabs. Live dialogue, audio planning and model judging were verified with mocked provider responses. The replay closes on a held frame of the recorded hilltop take. A new live film and generated payoff clip are pending.
 
 ## Built with
 

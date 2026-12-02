@@ -7,10 +7,8 @@ type Opts = Record<string, unknown>;
 const fields: { key: string; label: string; choices?: string[]; type?: "number" | "bool" | "text" | "list"; def: unknown }[] = [
   { key: "mode", label: "How we work with you", choices: ["assisted", "socratic"], def: "assisted" },
   { key: "platform", label: "Where it will run", choices: ["Instagram Reels", "TikTok", "YouTube", "YouTube Shorts", "LinkedIn", "TV / web"], def: "Instagram Reels" },
-  { key: "voice", label: "Voice", choices: ["voiceover", "characters speak", "wordless"], def: "voiceover" },
   { key: "audio_source", label: "Audio provider", choices: ["elevenlabs", "seedance"], def: "elevenlabs" },
   { key: "music_mood", label: "Music direction (optional)", type: "text", def: "" },
-  { key: "call_to_action", label: "Call to action", type: "text", def: "" },
   { key: "hook", label: "Hook in the first 2–3 seconds", type: "bool", def: true },
   { key: "captions", label: "Captions burned in", type: "bool", def: true },
   { key: "end_card", label: "End card with logo", type: "bool", def: true },
@@ -50,7 +48,7 @@ export default function FilmForm({ onCreated, allowWebsiteRead = false }: { onCr
       const names = await api.recordedFilms();
       const f = await api.sampleForm(names[0]);
       setIdea(f.idea);
-      setWebsite("");
+      setWebsite(String(f.brand.website ?? ""));
       setKit(String(f.brand.kit ?? ""));
       setOpts(f.options);
       setPhase("brand");
@@ -63,7 +61,7 @@ export default function FilmForm({ onCreated, allowWebsiteRead = false }: { onCr
     setBusy(true);
     setError(null);
     try {
-      const brand = kit?.trim() ? { kit: kit.trim() } : { website: website.trim() };
+      const brand = { kit: kit?.trim() || undefined, website: website.trim() || undefined };
       const voiceIds: Record<string, string> = {};
       for (const line of voiceAssignments.split("\n").filter((line) => line.trim())) {
         const [speaker, id, extra] = line.split("=").map((part) => part.trim());
@@ -152,6 +150,33 @@ export default function FilmForm({ onCreated, allowWebsiteRead = false }: { onCr
           </label>
         </>
       )}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Spoken audio
+          <select className="mt-1 block w-full rounded border border-ink/20 px-2 py-1" value={String(opts.voice ?? "voiceover")} onChange={(e) => set("voice", e.target.value)}>
+            <option value="wordless">No dialogue</option>
+            <option value="characters speak">Character dialogue</option>
+            <option value="voiceover">Narration</option>
+          </select>
+        </label>
+        <label className="text-sm">Product emphasis
+          <select className="mt-1 block w-full rounded border border-ink/20 px-2 py-1" value={String(opts.product_display ?? "in use")} onChange={(e) => set("product_display", e.target.value)}>
+            <option value="hero">Product is the hero</option>
+            <option value="in use">Show it in use</option>
+            <option value="subtle">Subtle placement</option>
+            <option value="not at all">Keep it off-screen</option>
+          </select>
+        </label>
+        {phase === "brand" && <>
+          <label className="text-sm">Brand name on end card
+            <input className="mt-1 w-full rounded border border-ink/20 px-2 py-1" maxLength={100} value={String(opts.brand_name ?? "")}
+              onChange={(e) => set("brand_name", e.target.value)} placeholder="Lumen & Co." />
+          </label>
+          <label className="text-sm">End-card call to action
+            <input className="mt-1 w-full rounded border border-ink/20 px-2 py-1" value={String(opts.call_to_action ?? "")}
+              onChange={(e) => set("call_to_action", e.target.value)} placeholder="Shop the fairy lights" />
+          </label>
+        </>}
+      </div>
       <details className="mt-4">
         <summary className="cursor-pointer text-sm">Advanced settings</summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

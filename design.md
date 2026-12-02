@@ -6,13 +6,13 @@ TanRain is a workspace for making and checking short brand films. A producer sho
 
 | Region | Purpose |
 | --- | --- |
-| Navigation rail | Create a film, reopen a project, or browse video examples. The active destination stays visible. |
+| Navigation rail | Create a film, reopen a project, or browse video examples. The active destination stays visible. A header control can collapse the rail to icons on desktop and hide it on phones. |
 | Header | Identifies the workspace and exposes the operating mode. Replay has no provider spend. |
 | Canvas | Holds the brief on a new project and the current approval or export on an open film. |
 | Home inspector | Opens the recorded Stargazing demo, recent projects, video examples, and the studio client list. Its image comes from the recorded storyboard. |
 | Studio | Keeps the ordered steps, an asset viewer, and the live check log next to each other. Select a step to filter its activity. |
 
-The brief starts with a prompt and then asks for the brand kit. Duration, layout, and quality remain visible in a settings bar. Production opens in **Review**, with actual server events, progress, and approval requests. The producer can move into **Studio** to inspect evidence without changing the active approval. The review surface retains the four decision areas of story, look, storyboard, and cost. Story includes both concept selection and script approval. A pending human decision stays visible through the existing review controls.
+The brief starts with a prompt and then asks for the brand kit. Duration, layout, and quality remain visible in a settings bar. Spoken audio, product emphasis, brand name, CTA, and website are explicit brief inputs. Production opens in **Review**, with actual server events, progress, and approval requests. The producer can move into **Studio** to inspect evidence without changing the active approval. The review surface retains the four decision areas of story, look, storyboard, and cost. Story includes both concept selection and script approval. A pending human decision stays visible through the existing review controls.
 
 ## Visual language
 
