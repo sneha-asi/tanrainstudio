@@ -105,8 +105,9 @@ def test_cost_stop_shows_range_estimate_and_maximum_and_gates_generation(client,
 # M6 --------------------------------------------------------------------------
 def test_replay_generation_fails_repairs_and_passes_a_shot(client, form):
     fid, f = through(client, form, ("never", None))
-    assert f["current"]["step"] == 27 and "05-01" in f["state"]["steps"]["27"]["note"]
+    assert f["current"] is None
     shots = f["state"]["steps"]["27"]["shots"]
+    assert shots["05-01"]["source"] == "storyboard"
     assert shots["02-01"]["status"] == "locked" and shots["02-01"]["clip"] == "grade/02-01_matched.mp4"
     v = [x for x in client.get(f"/api/films/{fid}/log/verdicts").json() if x["target"] == "02-01" and x["check_id"] == "G19"]
     assert [x["pass"] for x in v] == [False, True]
@@ -121,7 +122,7 @@ def test_budget_cap_stops_generation_before_spending(client, form):
     form["options"]["budget_cap_usd"] = 1.0
     fid, f = through(client, form, ("never", None))
     shots = f["state"]["steps"]["27"]["shots"]
-    assert sum(s["status"] == "locked" for s in shots.values()) <= 1
+    assert sum(s["status"] == "locked" and s.get("source") != "storyboard" for s in shots.values()) <= 1
     assert f["state"]["cost"]["used"] <= 1.0
     assert any("budget" in s.get("reason", "") for s in shots.values())
 
@@ -129,7 +130,6 @@ def test_budget_cap_stops_generation_before_spending(client, form):
 # M7 --------------------------------------------------------------------------
 def test_film_ends_with_every_format_and_final_checks_green(client, form):
     fid, f = through(client, form, ("never", None))
-    client.post(f"/api/films/{fid}/shots/05-01/leave-out")
     f = wait_for(client, fid, lambda f: f["current"] is None or f["current"]["status"] == "needs_user", 120)
     assert f["current"] is None
     downloads = client.get(f"/api/films/{fid}/downloads").json()
@@ -141,20 +141,18 @@ def test_film_ends_with_every_format_and_final_checks_green(client, form):
     v = client.get(f"/api/films/{fid}/log/verdicts").json()
     final = {x["check_id"]: x["pass"] for x in v if x["stage"] == "final-cut" and x["pass"] is not None}
     assert final.get("F1") is True and final.get("F11") is True and final.get("F2") is True
-    log = client.get(f"/api/films/{fid}/log/decisions").json()
-    assert any("leave out shot 05-01" in d["decision"] for d in log)
+    assert any(x["check_id"] == "F20" and "storyboard still" in x["note"] for x in v)
 
 
 # M8 --------------------------------------------------------------------------
 def test_character_change_reruns_only_that_characters_shots_with_cost_first(client, form):
     from backend.tests.test_production import through
     fid, f = through(client, form, ("never", None))
-    client.post(f"/api/films/{fid}/shots/05-01/leave-out")
     f = wait_for(client, fid, lambda f: f["current"] is None, 120)
     before = f["state"]["steps"]["27"]["shots"]
     new = "a late-20s woman with warm olive skin and a long dark-brown side braid, wearing a red raincoat"
     prev = client.post(f"/api/films/{fid}/changes/preview", json={"kind": "character", "name": "NOOR", "text": new}).json()
-    assert prev["shots"] == ["01-01", "03-01", "04-01"] and prev["unchanged_shots"] == ["02-01", "05-01"]
+    assert prev["shots"] == ["01-01", "03-01", "04-01", "05-01"] and prev["unchanged_shots"] == ["02-01"]
     assert prev["cost"] == round(1.041 + 1.2145 + 1.041, 2)
     assert client.post(f"/api/films/{fid}/changes/preview", json={"kind": "character", "name": "ZED", "text": "x"}).status_code == 422
     client.post(f"/api/films/{fid}/changes/apply", json={"kind": "character", "name": "NOOR", "text": new})
@@ -162,6 +160,6 @@ def test_character_change_reruns_only_that_characters_shots_with_cost_first(clie
                  and f["state"]["steps"]["27"]["shots"]["01-01"]["attempt"] == 2, 120)
     after = f["state"]["steps"]["27"]["shots"]
     assert after["02-01"] == before["02-01"]                     # ASHA-only shot untouched
-    assert all(after[b]["attempt"] == 2 for b in ["01-01", "03-01", "04-01"])
+    assert all(after[b]["attempt"] == 2 for b in ["01-01", "03-01", "04-01", "05-01"])
     prompts = {p["beat"]: p["prompt"] for p in json.loads(client.get(f"/api/films/{fid}/files/shotlist/prompts.json").content)}
     assert new in prompts["01-01"] and "navy quilted vest" not in prompts["01-01"]

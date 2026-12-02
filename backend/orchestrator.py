@@ -215,7 +215,22 @@ class Orchestrator:
             for st in state["steps"].values():
                 if st["status"] in {"running", "checking"}:
                     st["status"], st["note"], dirty = "waiting", "resumed after a restart", True
+            generation = state["steps"].get("27", {})
+            payoff = generation.get("shots", {}).get("05-01", {})
+            recover_payoff = (
+                self.settings.run_mode == state.get("run_mode") == "replay"
+                and state.get("replay_film") == "stargazing"
+                and generation.get("status") == payoff.get("status") == "needs_user"
+                and payoff.get("reason", "").startswith("the provider refused it: potential copyright restrictions")
+                and store.exists("storyboard/05-01.jpg")
+            )
+            if recover_payoff:
+                generation.update(status="waiting", note="Using the approved storyboard for the replay payoff")
+                payoff.update(status="waiting", attempt=0)
+                dirty = True
             if dirty:
                 store.save_state(state)
                 resumed.append(film_id)
+            if recover_payoff:
+                self.start(film_id)
         return resumed

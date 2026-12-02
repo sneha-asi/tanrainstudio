@@ -24,7 +24,6 @@ CASTS = [
 
 def outcome(client, form):
     fid, f = through(client, form, ("never", None))
-    client.post(f"/api/films/{fid}/shots/05-01/leave-out")
     f = wait_for(client, fid, lambda f: f["current"] is None, 120)
     v = client.get(f"/api/films/{fid}/log/verdicts").json()
     r = client.get(f"/api/films/{fid}/log/repairs").json()

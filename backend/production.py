@@ -16,8 +16,6 @@ from backend.executors import Context, NeedsUser, step_executor
 from backend.registry import Step
 from backend.store import now
 
-# What the recorded run's step 27 produced, per beat (docs/test-run.md): clip, or the provider's refusal.
-RECORDED_BLOCKS = {"05-01": "the provider refused it: potential copyright restrictions (not charged)"}
 RECORDED_COLOUR = {"02-01": ("grade/02-01.cube", "ΔE 7.8 to its approved frame in the recorded run")}
 
 
@@ -123,17 +121,36 @@ def recorded_shot_verdicts(ctx: Context, beat: str) -> list[dict]:
     return out
 
 
+def replay_storyboard(ctx: Context, beat: str):
+    if not ctx.replay or ctx.state.get("replay_film") != "stargazing" or beat != "05-01":
+        return None
+    if any(ctx.fake.path("clips").glob(f"{beat}_t*.mp4")):
+        return None
+    path = ctx.store.path(f"storyboard/{beat}.jpg")
+    return path if path.is_file() else None
+
+
 async def produce(ctx: Context, p: dict, a: int) -> tuple[str, str]:
-    """Replay: the recorded clip or the recorded refusal. Live: Higgsfield."""
+    """Use recorded clips or the approved replay storyboard. Live requests go to Higgsfield."""
     if not ctx.replay:
         from backend import live_media
         return await live_media.produce_shot(ctx, p, a)
     beat = p["beat"]
     await ctx.fake.wait(2)
-    if beat in RECORDED_BLOCKS:
-        return "blocked", RECORDED_BLOCKS[beat]
-    src = sorted(ctx.fake.path("clips").glob(f"{beat}_t*.mp4"))[-1]
     dest = ctx.store.path(f"clips/{beat}_a{a}.mp4")
+    if still := replay_storyboard(ctx, beat):
+        start, end = slots(ctx)[beat]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(
+            media.ff, "-loop", "1", "-i", str(still), "-t", f"{end - start:.3f}",
+            "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,format=yuv420p",
+            "-r", "24", "-c:v", "libx264", "-an", str(dest),
+        )
+        return "storyboard", str(dest)
+    sources = sorted(ctx.fake.path("clips").glob(f"{beat}_t*.mp4"))
+    if not sources:
+        return "blocked", f"No recorded clip is available for beat {beat}."
+    src = sources[-1]
     ctx.store.append_jsonl("jobs.jsonl", {"job_id": f"replay-{beat}-a{a}", "beat": beat, "attempt": a, "model": p.get("model"),
                                           "idempotency_key": f"{ctx.store.id}:27:{beat}:{a}", "time": now()})
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -147,7 +164,7 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
     sh = shots.setdefault(beat, {"status": "waiting", "attempt": 0})
     if sh["status"] in {"locked", "dropped"}:
         return
-    price = cost.shot_price(p["dur"], ctx.options.get("quality", "standard"), ctx.settings.skills_dir)
+    price = 0 if replay_storyboard(ctx, beat) else cost.shot_price(p["dur"], ctx.options.get("quality", "standard"), ctx.settings.skills_dir)
     c = ctx.state["cost"]
     limit = ctx.options.get("retries_per_shot", 3)
     async with sem:
@@ -176,10 +193,11 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
                 sh.update(status="needs_user", reason=f"{out}; next repair would be {plan['repair']}")
                 return
             dest = f"clips/{beat}_a{a}.mp4"
-            async with lock:
-                c["used"] = round(c["used"] + price, 4)
-                ctx.store.append_jsonl("credits.jsonl", {"step": 27, "beat": beat, "attempt": a, "usd": price, "time": now()})
-            ctx.publish("cost", note=f"{beat} attempt {a}: ${price:.2f} (spent ${c['used']:.2f})")
+            if kind != "storyboard":
+                async with lock:
+                    c["used"] = round(c["used"] + price, 4)
+                    ctx.store.append_jsonl("credits.jsonl", {"step": 27, "beat": beat, "attempt": a, "usd": price, "time": now()})
+                ctx.publish("cost", note=f"{beat} attempt {a}: ${price:.2f} (spent ${c['used']:.2f})")
             # measured checks
             info = media.probe(ctx.store.path(dest))
             slot = slots(ctx)[beat]
@@ -191,7 +209,7 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
             ok2 = info["duration"] >= need - 0.05
             fails += [] if ok2 else ["G2"]
             shot_verdict(ctx, beat, a, "G2", ok2, f"{info['duration']:.2f} s for a {need:.1f} s slot", value=info["duration"])
-            for cid, passed, sev, note in (recorded_shot_verdicts(ctx, beat) if ctx.replay else []):
+            for cid, passed, sev, note in (recorded_shot_verdicts(ctx, beat) if ctx.replay and kind != "storyboard" else []):
                 shot_verdict(ctx, beat, a, cid, passed, note, sev=sev, method="VISION", source="recorded run")
                 if passed is False and sev == "BLOCK":
                     fails.append(cid)
@@ -214,7 +232,10 @@ async def gen_shot(ctx: Context, p: dict, sem: asyncio.Semaphore, lock: asyncio.
                 else:
                     shot_verdict(ctx, beat, a, "G19", de <= 12, f"ΔE {de} to the approved frame (≤ 12)", sev="WARN", value=de)
             if not fails:
-                sh.update(status="locked", clip=clip, trim_start=0.5 if beat == "02-01" else 0.0)
+                sh.update(status="locked", clip=clip, trim_start=0.5 if beat == "02-01" else 0.0, source=kind)
+                sh.pop("reason", None)
+                if kind == "storyboard":
+                    ctx.publish("cut", note=f"Shot {beat} uses the approved storyboard still in replay.")
                 ctx.publish("shot", beat=beat, status="locked", attempt=a)
                 return
             plan = repair.plan([{"check_id": f, "note": ""} for f in fails], a, ctx.settings.skills_dir, "shot")
@@ -311,6 +332,8 @@ async def finish(step: Step, ctx: Context) -> str | None:
                 continue
             clip = ctx.store.path(sh["clip"])
             slot = b - a
+            if sh.get("source") == "storyboard" and o.get("end_card", True):
+                slot -= min(2.5, slot / 2)
             spare = max(0.0, media.probe(clip)["duration"] - slot)
             trim = min(sh.get("trim_start", 0.0), spare)          # a trim never shortens the slot (rule 1)
             parts.append((media.segment(clip, trim, slot, ratio, work / f"{beat}_{rt}.mp4"), slot))
@@ -408,8 +431,12 @@ def sound_carries(ctx: Context):
 def payoff_present(ctx: Context):
     shots = ctx.state["steps"]["27"].get("shots", {})
     missing = [b for b, s in shots.items() if s["status"] == "dropped"]
-    return [("film", not missing, "every beat is on screen" if not missing else
-             f"beat(s) {', '.join(missing)} left out: the story is incomplete until regenerated or rewritten", None)]
+    stills = [b for b, s in shots.items() if s.get("source") == "storyboard"]
+    if missing:
+        return [("film", False, f"Beat(s) {', '.join(missing)} left out.", None)]
+    if stills:
+        return [("film", None, f"Beat(s) {', '.join(stills)} use storyboard stills in replay.", None)]
+    return [("film", True, "Every beat is on screen.", None)]
 
 
 @code_checks.code("F1")

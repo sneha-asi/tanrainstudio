@@ -25,7 +25,7 @@ def affected(ctx: Context, change: dict) -> dict:
     shot_state = ctx.state["steps"]["27"].get("shots", {})
     shots = [b for b in shots if shot_state.get(b, {}).get("status") != "dropped"]
     q = ctx.options.get("quality", "standard")
-    price = round(sum(cost.shot_price(p["dur"], q, ctx.settings.skills_dir) for p in prompts if p["beat"] in shots), 2)
+    price = round(sum(cost.shot_price(p["dur"], q, ctx.settings.skills_dir) for p in prompts if p["beat"] in shots and shot_state.get(p["beat"], {}).get("source") != "storyboard"), 2)
     steps = [15, 18, 23, 27, 30]  # wardrobe, their plates, prompts, their shots, finish
     return {"character": name, "steps": [{"id": i, "name": BY_ID[i].name} for i in steps], "shots": shots,
             "unchanged_shots": [p["beat"] for p in prompts if p["beat"] not in shots], "cost": price}

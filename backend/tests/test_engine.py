@@ -65,9 +65,6 @@ def test_full_replay_run_reaches_every_step_and_survives_restart(settings, form)
         for stop, choice in [("moodboard", "fix"), ("storyboard", None), ("cost", None)]:
             wait_for(c, fid, lambda f, stop=stop: f["current"] and (f["current"]["stop"] == stop or f["current"]["status"] == "needs_user"))
             assert c.post(f"/api/films/{fid}/stops/{stop}/approve", json={"choice": choice}).status_code == 200
-        film = wait_for(c, fid, lambda f: f["current"] is None or f["current"]["status"] in {"needs_user", "failed"}, 60)
-        assert film["current"]["step"] == 27 and "05-01" in film["state"]["steps"]["27"]["note"]
-        assert c.post(f"/api/films/{fid}/shots/05-01/leave-out").status_code == 200
         film = wait_for(c, fid, lambda f: f["current"] is None or f["current"]["status"] in {"needs_user", "failed"}, 120)
         assert film["current"] is None, film["state"]["steps"]
         assert {"final/film_16x9.mp4", "final/film_9x16.mp4", "final/thumbnail.jpg"} <= set(film["files"])

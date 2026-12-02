@@ -47,7 +47,7 @@ For a private live run, pass service keys and `LLM_MODEL` as process environment
 
 ## What's real and what's replayed
 
-The replay runs the actual orchestration, approvals, locks, measurable checks, colour-match repair, cut selection, audio mix and exports. It uses recorded model text, stills and clips. The wordless Stargazing fixture includes ambience and a music bed recorded with ElevenLabs. Live dialogue, audio planning and model judging were verified with mocked provider responses. A new live film and the Higgsfield payoff retry are pending.
+The replay runs the actual orchestration, approvals, locks, measurable checks, colour-match repair, cut selection, audio mix and exports. It uses recorded model text, stills and clips. The wordless Stargazing fixture includes ambience and a music bed recorded with ElevenLabs. Live dialogue, audio planning and model judging were verified with mocked provider responses. The replay ends with the approved storyboard still for shot 05-01. A new live film and generated payoff clip are pending.
 
 ## Built with
 

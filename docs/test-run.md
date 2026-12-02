@@ -94,3 +94,5 @@ The repair script assembles the prompt locally and supports a free estimate. The
 
 
 The merged replay passed the browser flow from brief through exports. F18 measured 30.042 s (16:9) and 30.000 s (9:16). F19 confirmed seven recorded sound assets in the mix. F20 still reports the 05-01 story gap.
+
+The interactive demo now renders the approved 05-01 storyboard still in its payoff slot and reserves time for the end card. Studio identifies the shot as a storyboard preview. A generated motion version remains a separate live repair.
