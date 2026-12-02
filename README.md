@@ -74,4 +74,4 @@ Then open http://localhost:5173. It starts in replay mode (no cost). Tests: `mak
 - **The AI never decides; the person always chooses.** In Assisted mode (default) the skills draft options; in Socratic mode they only ask. Every decision is logged with the person as author. Brand facts are never invented.
 - **Locked text is pasted word for word:** style prefix, wardrobe phrases, voice prompts, identity descriptors. See [`skills/prompt-foundations/references/locked-text.md`](skills/prompt-foundations/references/locked-text.md).
 - **One fact, one place.** Each kind of knowledge has one owner skill; the others link to it. The owner table is at the end of [`docs/pipeline.md`](docs/pipeline.md#who-owns-what).
-- **This repo is private.** It holds Tan's method. Keep it that way.
+- **This repo is public**, as the buildathon requires.
