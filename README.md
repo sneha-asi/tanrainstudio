@@ -32,6 +32,12 @@ Open http://localhost:8000, click **Use the sample brand (Lumen & Co.)** → **M
 
 **Live mode:** set `RUN_MODE=live`, `LLM_MODEL`, `OPENAI_API_KEY` (or `LLM_PROVIDER=anthropic` + `ANTHROPIC_API_KEY`), `HIGGSFIELD_API_KEY`, `ELEVENLABS_API_KEY` as environment variables ([`.env.example`](.env.example)). Never commit keys.
 
+## Hosting the demo
+
+Deploy `frontend/` as the Vercel project root and set `VITE_API_URL` to the HTTPS origin of the FastAPI service. Host FastAPI using the root `Dockerfile` on a service that supports a continuously running container with ffmpeg, Server-Sent Events and a mounted volume. Set `FILMS_DIR` to the mounted directory, keep one backend replica, and set `CORS_ORIGINS` to a JSON array containing the Vercel frontend origin. Use `RUN_MODE=replay` for the demo. Keep live deployments behind access control because the app exposes film files and generation routes.
+
+For a private live run, pass service keys and `LLM_MODEL` as process environment variables. The form accepts ElevenLabs voice IDs by speaker and an optional instrumental music direction. Select Seedance before running the film if you want its generated shot audio. That choice enables audio generation in the same video request and uses the trimmed shot audio in the export. Obtain provider cost approval before starting a paid run.
+
 ## How we checked it for bias
 
 - **Counterfactual test** ([`backend/tests/test_fairness.py`](backend/tests/test_fairness.py)): the same film is run with only the cast changed across 8 variants (gender, caste, religion, region, race, age, disability). The harness's steps, every check verdict, every repair, the gates, the cost and the exports must be identical, and they are. The harness's own logic never looks at who the people are.
@@ -41,7 +47,7 @@ Open http://localhost:8000, click **Use the sample brand (Lumen & Co.)** → **M
 
 ## What's real and what's replayed
 
-Real in replay: the orchestration, gates, locks, every CODE check, the repair choice, cost from the provider's published rates (the estimate matches the recorded run: $5.21), colour measurement, the colour-match repair (the LUT is applied by ffmpeg), assembly, end card and exports. Replayed: the model's text and the provider's images and clips, served from the recorded run. Not yet run against real providers in this build: the live adapters (tested against mocked HTTP; first real test is one 4 s 480p shot, about $0.32).
+Real in replay: the orchestration, gates, locks, every CODE check, the repair choice, cost from the provider's published rates (the estimate matches the recorded run: $5.21), colour measurement, the colour-match repair (the LUT is applied by ffmpeg), assembly, end card and exports. Replayed: the model's text and the provider's images and clips, served from the recorded run. Live dialogue and instrumental music requests are tested against mocked HTTP and the returned audio is mixed with ffmpeg. Live provider authentication, production pricing and generation remain unverified in this build. The first planned live check is one 4 s 480p shot after a free estimate and explicit approval.
 
 ## Built with
 

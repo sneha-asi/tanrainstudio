@@ -13,10 +13,11 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=REPO / ".env", extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore")
 
     # replay: serve a recorded run, no network, no credits. live: call real providers.
     run_mode: Literal["replay", "live"] = "replay"
+    cors_origins: list[str] = ["http://localhost:5173"]
     replay_film: str = "stargazing"
 
     films_dir: Path = REPO / "films"

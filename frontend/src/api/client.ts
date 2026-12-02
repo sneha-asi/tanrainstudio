@@ -30,8 +30,11 @@ export type Film = { id: string; state: FilmState; current: Current; files: stri
 export type FilmSummary = { id: string; idea: string; current: Current };
 export type FilmEvent = { type: string; time: string; [k: string]: unknown };
 
+const apiBase = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+const apiUrl = (path: string) => `${apiBase}/api${path}`;
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(`/api${path}`, init);
+  const r = await fetch(apiUrl(path), init);
   if (!r.ok) {
     let msg = `${r.status}`;
     try {
@@ -47,7 +50,7 @@ const get = <T,>(p: string) => req<T>(p);
 const post = <T,>(p: string, body?: unknown) =>
   req<T>(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
 
-export const fileUrl = (film: string, path: string) => `/api/films/${encodeURIComponent(film)}/files/${path}`;
+export const fileUrl = (film: string, path: string) => apiUrl(`/films/${encodeURIComponent(film)}/files/${path}`);
 
 export const api = {
   health: () => get<Health>("/health"),
@@ -58,6 +61,7 @@ export const api = {
   films: () => get<FilmSummary[]>("/films"),
   film: (id: string) => get<Film>(`/films/${id}`),
   create: (form: unknown) => post<{ id: string }>("/films", form),
+  leaveOut: (id: string, beat: string) => post(`/films/${id}/shots/${encodeURIComponent(beat)}/leave-out`),
   run: (id: string) => post<{ started: boolean }>(`/films/${id}/run`),
   stop: <T,>(id: string, stop: string) => get<T>(`/films/${id}/stops/${stop}`),
   approve: (id: string, stop: string, body: { choice?: string; note?: string } = {}) => post(`/films/${id}/stops/${stop}/approve`, body),
@@ -82,7 +86,7 @@ export function useFilm(id: string | null) {
     refresh();
     api.log(id, "events").then(setEvents).catch(() => setEvents([]));
     if (typeof EventSource === "undefined") return;
-    const es = new EventSource(`/api/films/${id}/events`);
+    const es = new EventSource(apiUrl(`/films/${id}/events`));
     es.onmessage = (m) => {
       const e = JSON.parse(m.data) as FilmEvent;
       setEvents((prev) => [...prev, e]);

@@ -108,7 +108,7 @@ export function ShotsNeedYou({ film, onDone }: { film: Film; onDone: () => void 
       {stuck.map(([beat, s]) => (
         <div key={beat} className="mt-3 rounded-lg border border-ink/10 bg-white p-3 text-sm">
           <p>Shot {beat}: {s.reason}</p>
-          <button className="mt-2 rounded-lg border border-ink/20 px-3 py-1.5" onClick={() => fetch(`/api/films/${film.id}/shots/${beat}/leave-out`, { method: "POST" }).then(onDone)}>
+          <button className="mt-2 rounded-lg border border-ink/20 px-3 py-1.5" onClick={() => api.leaveOut(film.id, beat).then(onDone)}>
             Leave it out (its time goes to the end card)
           </button>
         </div>
