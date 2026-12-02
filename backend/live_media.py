@@ -1,4 +1,4 @@
-"""Live image, video and music steps: Higgsfield and ElevenLabs. Same checks as replay.
+"""Live image and video steps: Higgsfield. Same checks as replay.
 
 Untested against the real services in this build (no keys in the build session); covered by
 unit tests with mocked HTTP. The first real test is one 4 s 480p shot (docs/build-plan.md).
@@ -8,7 +8,6 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from backend import cost
-from backend.adapters.elevenlabs import ElevenLabs
 from backend.adapters.higgsfield import Higgsfield, ProviderError
 from backend.executors import Context, NeedsUser
 from backend.registry import Step
@@ -66,7 +65,7 @@ async def produce_shot(ctx: Context, p: dict, attempt: int) -> tuple[str, str]:
     refs = [u for k, u in urls.items() if any(r.split("_")[0].lower() in k.lower() for r in p.get("refs", []))][:9]
     body = {"prompt": p["prompt"], "duration": cost.billed_seconds(p["dur"]), "image_urls": refs,
             "resolution": cost.QUALITY[ctx.options.get("quality", "standard")],
-            "aspect_ratio": ctx.options.get("aspect_ratios", ["16:9"])[0], "generate_audio": False}
+            "aspect_ratio": ctx.options.get("aspect_ratios", ["16:9"])[0], "generate_audio": ctx.options.get("audio_source") == "seedance"}
     try:
         job = await client.submit(VIDEO_MODEL, body, f"{ctx.store.id}:27:{p['beat']}:{attempt}",
                                   on_accept=lambda j: ctx.store.append_jsonl("jobs.jsonl", {**j, "beat": p["beat"], "attempt": attempt, "time": now()}))
@@ -78,18 +77,3 @@ async def produce_shot(ctx: Context, p: dict, attempt: int) -> tuple[str, str]:
     dest = ctx.store.path(f"clips/{p['beat']}_a{attempt}.mp4")
     await client.download(client.output_url(status), dest)
     return "clip", str(dest)
-
-
-async def music(step: Step, ctx: Context) -> str | None:
-    if not ctx.settings.elevenlabs_api_key:
-        raise NeedsUser("music needs ELEVENLABS_API_KEY, or leave music off")
-    from backend.checks.code_checks import cue_sheet
-    rows = cue_sheet(ctx)
-    total_ms = int(float(rows[-1]["end_s"]) * 1000) if rows else 30000
-    mood = ctx.options.get("music_mood") or ctx.options.get("tone") or "warm"
-    el = ElevenLabs(ctx.settings.elevenlabs_api_key.get_secret_value())
-    await el.music(f"{mood}; instrumental; cues: " + "; ".join(f"{r['start_s']}s {r['notes']}" for r in rows), total_ms,
-                   ctx.store.path("audio/final/mix.wav"))
-    ctx.store.append_jsonl("asset-log.jsonl", {"asset": "audio/final/mix.wav", "source": "ElevenLabs Music",
-                                                "licence": "per ElevenLabs plan terms: confirm a paid plan before release"})
-    return "music made"

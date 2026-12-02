@@ -43,7 +43,7 @@ How the harness gets coded: in what order, what each milestone delivers, how we 
 **Keys:**
 - **None are needed to build.** Everything runs on the recorded test film in replay mode.
 - **For real tests** the harness needs an OpenAI key plus the name of the model it should use (`LLM_MODEL`), a Higgsfield key and an ElevenLabs key.
-- **Where keys go:** the environment's secret settings in a cloud session, or a `.env` file on a laptop ([`.env.example`](../.env.example)). Never in chat, code or commits.
+- **Where keys go:** the process environment, populated through the environment’s secret settings. Never in files, chat, code or commits.
 - **A new cloud environment needs its keys added again.** Keys belong to an environment, not to the repo.
 - **Use fresh keys.** Any key that was ever pasted into a chat is replaced with a new one before real tests.
 
@@ -64,6 +64,7 @@ One line per milestone, added in the milestone's last commit.
 | M6 | 2 Dec 2026 | this commit | Step 27 in replay: parallel shots under a semaphore, G0 budget check, jobs.jsonl with idempotency keys, G1/G2 by ffprobe, recorded vision verdicts, G19 measured against targets; 02-01 colour fail → colour match (real LUT via ffmpeg) → pass; 05-01 provider refusal → the brand decides. Real 4 s 480p smoke test not run (no key in this session) | Backend 30/30 |
 | M7 | 2 Dec 2026 | this commit | Steps 29–30: assembly to the cue sheet with trims, end card (CTA + disclaimer), 16:9 and 9:16 exports, thumbnail, loudness pass when there is a mix; F1/F2/F11 checks; downloads. Replay film is silent: the test run recorded no music | Backend 30/30 |
 | M8 | 2 Dec 2026 | this commit | Change preview and apply (a character change re-runs only that character's plates and shots, cost shown first; the ASHA-only shot keeps its clip); budget cap enforced before every shot; guardrails (harmful ideas refused with a reason, face upload needs consent, fairness rule in live prompts) and a counterfactual bias test over 8 casts; Playwright run form → film | Backend 43/43, frontend 6/6, e2e passes, build passes |
+| Live audio wiring | 2 Dec 2026 | this commit | Guide and final dialogue, cue-sheet assembly, optional instrumental music, and Seedance shot-audio selection. No paid provider calls. | Mocked ElevenLabs HTTP, mock OpenAI TEXT and VISION, and ffmpeg audio exports |
 
 ## Order inside each milestone
 

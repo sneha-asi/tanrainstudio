@@ -246,8 +246,8 @@ async def final_sound(step: Step, ctx: Context) -> str | None:
     if ctx.replay:
         await ctx.fake.wait()
         return "no music was recorded in the test run: the replay film is silent (ElevenLabs Music in live mode)"
-    from backend import live_media
-    return await live_media.music(step, ctx)
+    from backend import live_audio
+    return await live_audio.final_mix(ctx)
 
 
 @step_executor(30)
@@ -263,19 +263,41 @@ async def finish(step: Step, ctx: Context) -> str | None:
     brand = (ctx.store.read_text("brief.md").split("\n")[0].lstrip("# ").strip() if ctx.store.exists("brief.md") else "")
     for ratio in o.get("aspect_ratios", ["16:9"]):
         parts, end_card_dur = [], 0.0
+        clip_audio = []
+        picture_time = 0.0
+        use_clip_audio = not ctx.replay and o.get("audio_source") == "seedance"
         for beat, (a, b) in sl.items():
             sh = shots.get(beat, {})
             if sh.get("status") != "locked":
-                end_card_dur += b - a           # a left-out shot's slot goes to the end card
+                if ctx.replay:
+                    end_card_dur += b - a       # keep the replay's recorded ending
+                else:
+                    # Keep approved audio and the remaining picture on the same timeline.
+                    filler = media.card([], b - a, ratio, work / f"{beat}_gap.mp4")
+                    parts.append(filler)
+                    picture_time += media.probe(filler)["duration"]
                 continue
-            parts.append(media.segment(ctx.store.path(sh["clip"]), sh.get("trim_start", 0.0), b - a, ratio,
-                                       work / f"{beat}_{ratio.replace(':', 'x')}.mp4"))
+            clip = ctx.store.path(sh["clip"])
+            start = sh.get("trim_start", 0.0)
+            segment = media.segment(clip, start, b - a, ratio, work / f"{beat}_{ratio.replace(':', 'x')}.mp4")
+            parts.append(segment)
+            if use_clip_audio:
+                if media.probe(clip)["audio"]:
+                    track = segment.with_suffix(".wav")
+                    media.ff("-ss", str(start), "-i", str(clip), "-t", str(b - a), "-vn", str(track))
+                    clip_audio.append((track, picture_time, 1.0))
+                picture_time += media.probe(segment)["duration"]
         if o.get("end_card", True) or end_card_dur:
             dur = max(end_card_dur, 2.5)
             lines = [(cta, 44 if ratio == "16:9" else 52), (disc, 22)]
             parts.append(media.card(lines, dur, ratio, work / f"endcard_{ratio.replace(':', 'x')}.mp4"))
         name = f"final/film_{ratio.replace(':', 'x')}.mp4"
         audio = ctx.store.path("audio/final/mix.wav")
+        if use_clip_audio:
+            if not clip_audio:
+                raise NeedsUser("The generated Seedance clips have no audio. Review the shots before exporting.")
+            audio = work / f"seedance-{ratio.replace(':', 'x')}.wav"
+            media.mix_audio(clip_audio, picture_time, audio)
         media.concat_with_audio(parts, ctx.store.path(name), audio if audio.exists() else None)
         exports.append(name)
     if o.get("thumbnail", True) and exports:
@@ -290,10 +312,12 @@ async def finish(step: Step, ctx: Context) -> str | None:
 def final_length(ctx: Context):
     rows = code_checks.cue_sheet(ctx)
     total = float(rows[-1]["end_s"]) if rows else 0
+    if not ctx.replay and ctx.options.get("end_card", True):
+        total += 2.5
     out = []
     for e in ctx.state.get("exports", []):
         d = media.probe(ctx.store.path(e))["duration"]
-        out.append((e, abs(d - total) <= 1.0, f"{d:.2f} s vs radio cut {total:.1f} s", d))
+        out.append((e, abs(d - total) <= 1.0, f"{d:.2f} s vs planned duration {total:.1f} s", d))
     return out or [("film", None, "no exports yet", None)]
 
 

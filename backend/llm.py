@@ -72,6 +72,13 @@ class OpenAIProvider:
         return r.output_parsed
 
 
+def anthropic_image_source(url: str) -> dict:
+    if url.startswith("data:"):
+        media_type, data = url.removeprefix("data:").split(";base64,", 1)
+        return {"type": "base64", "media_type": media_type, "data": data}
+    return {"type": "url", "url": url}
+
+
 class AnthropicProvider:
     """Anthropic Messages API over httpx with a forced tool call for structured output."""
     def __init__(self, settings: Settings):
@@ -83,7 +90,7 @@ class AnthropicProvider:
     async def parse(self, system, content, schema, effort="medium"):
         import httpx
         parts = [{"type": "text", "text": c["text"]} if c["type"] == "text"
-                 else {"type": "image", "source": {"type": "url", "url": c["url"]}} for c in content]
+                 else {"type": "image", "source": anthropic_image_source(c["url"])} for c in content]
         body = {"model": self.model, "max_tokens": 8000, "system": system,
                 "messages": [{"role": "user", "content": parts}],
                 "tools": [{"name": "answer", "description": "Return the answer.", "input_schema": schema.model_json_schema()}],

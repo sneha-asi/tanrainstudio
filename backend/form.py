@@ -40,6 +40,8 @@ class Options(BaseModel):
     label_readable: bool = True
     use_brand_colours: bool = True
     voice: Literal["voiceover", "characters speak", "wordless"] = "voiceover"
+    audio_source: Literal["elevenlabs", "seedance"] = "elevenlabs"
+    voice_ids: dict[str, str] = Field(default_factory=dict)
     music_mood: str | None = None
     hook: bool = True
     captions: bool = True

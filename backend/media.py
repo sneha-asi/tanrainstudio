@@ -81,7 +81,7 @@ def concat_with_audio(parts: list[Path], out: Path, audio: Path | None = None) -
     dur = probe(tmp)["duration"]
     if audio and audio.exists():
         ff("-i", str(tmp), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-           "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(out))
+           "-af", "apad,loudnorm=I=-14:TP=-1.5:LRA=11", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(out))
     else:
         ff("-i", str(tmp), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v", "-map", "1:a",
            "-c:v", "copy", "-c:a", "aac", "-shortest", "-movflags", "+faststart", str(out))
@@ -92,3 +92,29 @@ def concat_with_audio(parts: list[Path], out: Path, audio: Path | None = None) -
 
 def has_ffmpeg() -> bool:
     return bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+
+
+def audio_duration(path: Path) -> float:
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+         "stream=duration", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True,
+    )
+    return float(result.stdout.strip())
+
+
+def mix_audio(tracks: list[tuple[Path, float, float]], duration: float, out: Path) -> None:
+    inputs, filters = [], []
+    for i, (path, start, gain) in enumerate(tracks):
+        inputs.extend(["-i", str(path)])
+        filters.append(
+            f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,"
+            f"volume={gain},adelay={round(start * 1000)}:all=1[a{i}]"
+        )
+    labels = "".join(f"[a{i}]" for i in range(len(tracks)))
+    filters.append(f"{labels}amix=inputs={len(tracks)}:normalize=0,alimiter=limit=0.95:level=0,apad[mix]")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    scratch = out.with_suffix(".partial.wav")
+    ff(*inputs, "-filter_complex", ";".join(filters), "-map", "[mix]", "-t", f"{duration:.3f}",
+       "-c:a", "pcm_s24le", str(scratch))
+    scratch.replace(out)

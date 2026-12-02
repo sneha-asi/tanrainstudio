@@ -53,8 +53,14 @@ def test_higgsfield_errors_are_plain():
 def test_elevenlabs_key_in_header_only(tmp_path):
     seen = []
     def handler(req):
-        seen.append((req.url.path, req.headers.get("xi-api-key"), json.loads(req.content)))
-        return httpx.Response(200, content=b"RIFF")
+        seen.append((req.url.path, req.headers.get("xi-api-key"), req.url.params["output_format"], json.loads(req.content)))
+        return httpx.Response(200, content=b"ID3")
     el = ElevenLabs("el-key", transport=httpx.MockTransport(handler))
-    asyncio.run(el.music("warm", 30000, tmp_path / "m.wav"))
-    assert seen == [("/v1/music", "el-key", {"prompt": "warm", "music_length_ms": 30000})]
+    asyncio.run(el.music("warm", 30000, tmp_path / "m.mp3"))
+    asyncio.run(el.speech("voice1", "Approved line", None, tmp_path / "line.mp3"))
+    assert seen == [
+        ("/v1/music", "el-key", "mp3_44100_128",
+         {"prompt": "warm", "music_length_ms": 30000, "force_instrumental": True}),
+        ("/v1/text-to-speech/voice1", "el-key", "mp3_44100_128",
+         {"text": "Approved line", "voice_settings": {}}),
+    ]
