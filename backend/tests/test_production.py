@@ -43,7 +43,6 @@ def test_style_prefix_naming_a_story_object_goes_to_the_brand_with_a_fix(client,
     assert [x["beat"] for x in frames] == ["01-01", "02-01", "03-01", "04-01", "05-01"]
     client.post(f"/api/films/{fid}/stops/storyboard/approve", json={})
     f = run_to(client, fid, "cost")
-    targets = json.loads((REPO / "x").parent.joinpath().joinpath("x").name and "{}") if False else None
     assert "grade/targets.json" in f["files"]
 
 

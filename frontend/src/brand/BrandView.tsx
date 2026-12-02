@@ -1,9 +1,13 @@
 import type { Film } from "../api/client";
 import { Card, usd } from "../components/ui";
 import StoryStop from "./StoryStop";
+import { CostStop, FilmScreen, MoodboardStop, ShotsNeedYou, StoryboardStop } from "./LookStops";
 
 const STOPS: Record<string, (p: { film: Film; onDone: () => void }) => React.ReactElement | null> = {
   story: StoryStop,
+  moodboard: MoodboardStop,
+  storyboard: StoryboardStop,
+  cost: CostStop,
 };
 
 export function registerStop(name: string, c: (p: { film: Film; onDone: () => void }) => React.ReactElement | null) {
@@ -29,6 +33,8 @@ export default function BrandView({ film, refresh }: { film: Film; refresh: () =
         {cur?.status === "needs_user" && st?.note && <p role="alert" className="mt-3 text-sm text-red-700">{st.note}</p>}
       </Card>
       {Stop && <Card><Stop film={film} onDone={refresh} /></Card>}
+      {cur?.status === "needs_user" && cur.step === 27 && <Card><ShotsNeedYou film={film} onDone={refresh} /></Card>}
+      {!cur && <Card><FilmScreen film={film} /></Card>}
     </div>
   );
 }
