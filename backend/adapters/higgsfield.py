@@ -6,6 +6,7 @@ download at once -> delete after delivery. The key is read from settings and onl
 from __future__ import annotations
 
 import asyncio
+import math
 from pathlib import Path
 
 import httpx
@@ -49,7 +50,16 @@ class Higgsfield:
 
     async def estimate(self, model: str, body: dict) -> float:
         d = await self._post(f"/estimate/{model}", body)
-        return float(d.get("usd") or d.get("price_usd") or d.get("cost") or 0)
+        for field in ("usd", "price_usd", "cost"):
+            if field not in d or isinstance(d[field], bool):
+                continue
+            try:
+                price = float(d[field])
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(price) and price >= 0:
+                return price
+        raise ValueError(f"Higgsfield estimate did not include a recognized USD price. Fields: {sorted(d)}")
 
     async def submit(self, model: str, body: dict, idempotency_key: str, on_accept=None) -> dict:
         d = await self._post(f"/{model}", body, {"Idempotency-Key": idempotency_key})
@@ -89,4 +99,5 @@ class Higgsfield:
 
     async def delete(self, job_id: str) -> None:
         async with self.client() as c:
-            await c.delete(f"/requests/{job_id}")
+            response = await c.delete(f"/requests/{job_id}")
+            response.raise_for_status()
